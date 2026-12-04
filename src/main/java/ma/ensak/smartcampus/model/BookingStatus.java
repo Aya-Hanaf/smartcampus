@@ -1,0 +1,11 @@
+package ma.ensak.smartcampus.model;
+
+/** État d'une réservation. */
+public enum BookingStatus {
+    /** Amphithéâtre : en attente de validation par l'administration (SC-43). */
+    PENDING,
+    /** Réservation acceptée : la salle est bloquée sur ce créneau. */
+    CONFIRMED,
+    /** Annulée par son auteur (SC-17) : le créneau est de nouveau libre. */
+    CANCELLED
+}
