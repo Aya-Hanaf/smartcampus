@@ -60,3 +60,19 @@ Règles :
 | ROOM (SC-7) + ADMIN (SC-19) | Aymen |
 | BOOK (SC-8) + DEVOPS (SC-22) | Aya |
 | UI — frontend (SC-21) | Mustapha |
+
+## Déployer sur Kubernetes (Minikube)
+
+Les manifestes sont dans `k8s/` : API (3 répliques, sondes sur `/api/health`), PostgreSQL (volume persistant), ConfigMap et Secret.
+
+```bash
+minikube start --driver=docker --cpus=2 --memory=4096
+docker build -t smartcampus:1.0 .
+docker save smartcampus:1.0 -o /tmp/smartcampus-1.0.tar && minikube image load /tmp/smartcampus-1.0.tar
+kubectl apply -f k8s/
+kubectl get pods -w                               # attendre 3 Pods smartcampus en 1/1
+kubectl port-forward svc/smartcampus 8085:80      # puis : curl localhost:8085/api/health
+```
+
+Le fichier `k8s/secret.yaml` ne contient que des valeurs fictives : en environnement réel, le Secret est créé avec
+`kubectl create secret generic smartcampus-secret --from-literal=DB_PASSWORD=... --from-literal=APP_JWT_SECRET=...`.

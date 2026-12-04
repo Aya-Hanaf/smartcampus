@@ -41,12 +41,19 @@ spec:
               memory: 384Mi
             limits:
               memory: 768Mi
+          # Démarrage : jusqu'à 5 min (30 x 10 s) pour démarrer Spring Boot.
+          # Tant qu'elle n'a pas réussi, les deux autres sondes ne sont pas lancées.
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: 8090
+            periodSeconds: 10
+            failureThreshold: 30
           # Prêt à recevoir du trafic ? (sinon le Service ne lui envoie rien)
           readinessProbe:
             httpGet:
               path: /api/health
               port: 8090
-            initialDelaySeconds: 20
             periodSeconds: 5
             failureThreshold: 3
           # Toujours vivant ? (sinon Kubernetes redémarre le conteneur)
@@ -54,6 +61,5 @@ spec:
             httpGet:
               path: /api/health
               port: 8090
-            initialDelaySeconds: 90
             periodSeconds: 10
             failureThreshold: 3
