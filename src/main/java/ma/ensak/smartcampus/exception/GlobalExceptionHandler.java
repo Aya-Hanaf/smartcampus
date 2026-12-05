@@ -39,6 +39,30 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /** SC-37 : créneau déjà réservé -> 409. */
+    @ExceptionHandler(BookingConflictException.class)
+    public ResponseEntity<ErrorResponse> handleBookingConflict(BookingConflictException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /** SC-16 : créneau invalide (horaires, dimanche, passé, quota) -> 400. */
+    @ExceptionHandler(InvalidBookingException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidBooking(InvalidBookingException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** SC-16 / SC-17 : type de salle non autorisé ou réservation d'un autre -> 403. */
+    @ExceptionHandler(BookingForbiddenException.class)
+    public ResponseEntity<ErrorResponse> handleBookingForbidden(BookingForbiddenException ex) {
+        return build(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    /** Salle ou réservation introuvable -> 404. */
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(ResourceNotFoundException ex) {
+        return build(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<ErrorResponse> handleInvalidRequest(Exception ex) {
         return build(HttpStatus.BAD_REQUEST, "Données invalides : vérifiez les champs envoyés.");

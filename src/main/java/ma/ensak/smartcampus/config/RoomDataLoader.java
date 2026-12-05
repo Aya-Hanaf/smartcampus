@@ -79,6 +79,15 @@ public class RoomDataLoader implements ApplicationRunner {
         roomRepository.save(r3);
         roomRepository.save(r4);
 
-        log.info("Données de démonstration chargées : 2 bâtiments, 4 salles, 4 équipements.");
+        // SC-16 : les étudiants ne réservent que des salles de travail (règle de gestion 2)
+        Room r5 = new Room("Salle de travail 1", 8, RoomType.WORK, b1);
+        r5.getEquipment().add(whiteboard);
+        Room r6 = new Room("Salle de travail 2", 12, RoomType.WORK, b2);
+        r6.getEquipment().add(computer);
+        r6.getEquipment().add(whiteboard);
+        roomRepository.save(r5);
+        roomRepository.save(r6);
+
+        log.info("Données de démonstration chargées : 2 bâtiments, 6 salles, 4 équipements.");
     }
 }
