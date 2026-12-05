@@ -1,0 +1,12 @@
+# Paramètres NON sensibles de SmartCampus, injectés comme variables d'environnement
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smartcampus-config
+  labels:
+    app: smartcampus
+data:
+  SPRING_PROFILES_ACTIVE: "prod"                                   # profil prod -> PostgreSQL
+  DB_URL: "jdbc:postgresql://postgres:5432/smartcampus"           # "postgres" = nom du Service de la base (DNS du cluster)
+  DB_USER: "smartcampus"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "update"                          # base neuve : Hibernate crée les tables
