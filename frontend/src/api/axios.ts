@@ -3,7 +3,8 @@ import axios from "axios";
 const api = axios.create({ baseURL: "/api" });
 
 // Routes publiques : elles affichent leurs propres messages d'erreur, sans redirection vers /login
-const PUBLIC_AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password"];
+const PUBLIC_AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password",
+    "/auth/verify-email", "/auth/resend-confirmation"];
 
 api.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");

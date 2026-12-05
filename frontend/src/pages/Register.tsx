@@ -39,7 +39,7 @@ export default function Register() {
             await register({ fullName: fullName.trim(), email: email.trim().toLowerCase(), password });
             navigate("/login", {
                 replace: true,
-                state: { message: "Compte créé. Vous pouvez maintenant vous connecter." },
+                state: { message: "Compte créé. Ouvrez l’e-mail de confirmation que nous venons de vous envoyer, puis connectez-vous." },
             });
         } catch (err) {
             setError(apiErrorMessage(err, {

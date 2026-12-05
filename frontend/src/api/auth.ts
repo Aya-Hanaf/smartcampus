@@ -68,6 +68,16 @@ export async function resetPassword(token: string, password: string): Promise<vo
     await api.post("/auth/reset-password", { token, password });
 }
 
+/** SC-30 : confirme l'adresse e-mail avec le jeton du lien reçu à l'inscription. */
+export async function verifyEmail(token: string): Promise<void> {
+    await api.post("/auth/verify-email", { token });
+}
+
+/** SC-30 : renvoie un lien de confirmation (réponse identique que le compte existe ou non). */
+export async function resendConfirmation(email: string): Promise<void> {
+    await api.post("/auth/resend-confirmation", { email });
+}
+
 export function getUser(): SessionUser | null {
     try {
         const raw = localStorage.getItem(USER_KEY);

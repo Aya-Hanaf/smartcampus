@@ -38,6 +38,12 @@ public class User {
      */
     @Column(name = "token_version")
     private Integer tokenVersion;
+        /**
+     * SC-30 : adresse e-mail confirmée par le lien reçu à l'inscription.
+     * null = compte créé avant SC-30 ou par l'administrateur : considéré comme confirmé.
+     */
+    @Column(name = "email_verified")
+    private Boolean emailVerified;
 
     protected User() {
         // requis par JPA
@@ -84,5 +90,12 @@ public class User {
     /** SC-31 : invalide tous les jetons déjà émis pour cet utilisateur. */
     public void invalidateTokens() {
         this.tokenVersion = getTokenVersion() + 1;
+    }
+        public boolean isEmailVerified() {
+        return emailVerified == null || emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 }

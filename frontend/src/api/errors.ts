@@ -17,3 +17,10 @@ export function apiErrorMessage(err: unknown, messagesByStatus: Record<number, s
     }
     return "Une erreur inattendue est survenue. Réessayez.";
 }
+/** Code d'erreur métier renvoyé par l'API (ex. "EMAIL_NOT_VERIFIED"), s'il y en a un. */
+export function apiErrorCode(err: unknown): string | undefined {
+    if (axios.isAxiosError(err)) {
+        return (err.response?.data as { code?: string } | undefined)?.code;
+    }
+    return undefined;
+}

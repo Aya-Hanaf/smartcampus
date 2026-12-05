@@ -13,6 +13,8 @@ public final class AuditEventType {
 
     /** SC-31 : mot de passe réinitialisé avec un lien reçu par e-mail. */
     public static final String PASSWORD_RESET = "PASSWORD_RESET";
+        /** SC-30 : adresse e-mail confirmée par le lien reçu à l'inscription. */
+    public static final String EMAIL_VERIFIED = "EMAIL_VERIFIED";
 
     private AuditEventType() {
     }

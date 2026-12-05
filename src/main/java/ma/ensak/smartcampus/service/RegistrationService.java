@@ -20,22 +20,25 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-/** SC-30 : un étudiant crée son compte avec l'e-mail de l'école. */
+/** SC-30 : un étudiant crée son compte avec l'e-mail de l'école, puis le confirme par e-mail. */
 @Service
 public class RegistrationService {
 
     private final UserRepository userRepository;
     private final AuditEventRepository auditEventRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationService emailVerificationService;
     private final List<String> allowedDomains;
 
     public RegistrationService(UserRepository userRepository,
                                AuditEventRepository auditEventRepository,
                                PasswordEncoder passwordEncoder,
+                               EmailVerificationService emailVerificationService,
                                @Value("${app.auth.allowed-email-domains:ensak.ma}") String allowedDomains) {
         this.userRepository = userRepository;
         this.auditEventRepository = auditEventRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailVerificationService = emailVerificationService;
         // plusieurs domaines possibles, séparés par des virgules : "ensak.ma,usms.ac.ma"
         this.allowedDomains = Arrays.stream(allowedDomains.split(","))
                 .map(domain -> domain.trim().toLowerCase(Locale.ROOT))
@@ -60,9 +63,13 @@ public class RegistrationService {
         }
 
         // toujours STUDENT : seul l'administrateur attribue les autres rôles (SC-32)
-        User user = userRepository.save(new User(email, passwordEncoder.encode(request.password()),
-                request.fullName().trim(), Role.STUDENT));
+        User user = new User(email, passwordEncoder.encode(request.password()),
+                request.fullName().trim(), Role.STUDENT);
+        user.setEmailVerified(false);   // critère 4 : inactif tant que l'e-mail n'est pas confirmé
+        user = userRepository.save(user);
         auditEventRepository.save(new AuditEvent(user, AuditEventType.ACCOUNT_CREATED, "Inscription en ligne"));
+
+        emailVerificationService.sendConfirmation(user);
 
         return new CurrentUserResponse(user.getEmail(), user.getFullName(), user.getRole());
     }
