@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartcampus
+  labels:
+    app: smartcampus
+spec:
+  replicas: 3                                  # état désiré : 3 Pods en permanence
+  selector:
+    matchLabels:
+      app: smartcampus                         # doit correspondre aux labels du template
+  strategy:
+    type: RollingUpdate                        # mise à jour Pod par Pod, sans coupure
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: smartcampus
+    spec:
+      # Attend que PostgreSQL accepte les connexions avant de lancer l'API
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.36
+          command: ["sh", "-c", "until nc -z postgres 5432; do echo 'attente de postgres...'; sleep 2; done"]
+      containers:
+        - name: smartcampus
+          image: smartcampus:1.0
+          imagePullPolicy: IfNotPresent        # image chargée localement dans Minikube
+          ports:
+            - containerPort: 8090              # notre appli écoute sur 8090 (pas 8080)
+          envFrom:
+            - configMapRef:
+                name: smartcampus-config       # SPRING_PROFILES_ACTIVE, DB_URL, DB_USER...
+            - secretRef:
+                name: smartcampus-secret       # DB_PASSWORD, APP_JWT_SECRET
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              memory: 768Mi
+          # Démarrage : jusqu'à 5 min (30 x 10 s) pour démarrer Spring Boot.
+          # Tant qu'elle n'a pas réussi, les deux autres sondes ne sont pas lancées.
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: 8090
+            periodSeconds: 10
+            failureThreshold: 30
+          # Prêt à recevoir du trafic ? (sinon le Service ne lui envoie rien)
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8090
+            periodSeconds: 5
+            failureThreshold: 3
+          # Toujours vivant ? (sinon Kubernetes redémarre le conteneur)
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8090
+            periodSeconds: 10
+            failureThreshold: 3
