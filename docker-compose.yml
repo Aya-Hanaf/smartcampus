@@ -15,6 +15,14 @@ services:
       timeout: 3s
       retries: 10
 
+  # Boîte mail de test : attrape tous les e-mails envoyés par l'API (http://localhost:8025)
+  mailpit:
+    image: axllent/mailpit
+    container_name: smartcampus-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
   api:
     build: .
     image: smartcampus-api:latest
@@ -23,6 +31,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/smartcampus
@@ -30,6 +40,17 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       APP_JWT_SECRET: ${APP_JWT_SECRET}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      # SC-30 : domaines d'e-mail acceptés à l'inscription
+      APP_AUTH_ALLOWED_EMAIL_DOMAINS: ${APP_AUTH_ALLOWED_EMAIL_DOMAINS:-ensak.ma}
+      # SC-31 : envoi d'e-mails, vers Mailpit par défaut
+      APP_MAIL_ENABLED: ${APP_MAIL_ENABLED:-true}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-SmartCampus <no-reply@smartcampus.local>}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-mailpit}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SPRING_MAIL_SMTP_AUTH:-false}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SPRING_MAIL_SMTP_STARTTLS:-false}
     ports:
       - "${API_PORT:-8090}:8090"
 

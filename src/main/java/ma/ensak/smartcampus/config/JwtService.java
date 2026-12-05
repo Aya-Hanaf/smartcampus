@@ -45,6 +45,7 @@ public class JwtService {
                 .id(UUID.randomUUID().toString())   // SC-10 : identifiant unique, pour pouvoir révoquer CE jeton
                 .subject(user.getEmail())
                 .claim("role", user.getRole().name())
+                .claim("ver", user.getTokenVersion())   // SC-31 : version des jetons de l'utilisateur
                 .issuedAt(Date.from(issuedAt))
                 .expiration(Date.from(issuedAt.plusSeconds(expirationSeconds)))
                 .signWith(key)

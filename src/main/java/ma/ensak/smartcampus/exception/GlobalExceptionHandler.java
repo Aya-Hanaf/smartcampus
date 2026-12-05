@@ -8,6 +8,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/**
+ * Transforme les exceptions métier en réponses JSON compréhensibles.
+ * Chaque exception a son propre handler : aucune ne doit tomber dans un
+ * message générique du type « Erreur inconnue » (cf. bug SC-13).
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -37,6 +42,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRoleChangeException.class)
     public ResponseEntity<ErrorResponse> handleInvalidRoleChange(InvalidRoleChangeException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** SC-30, SC-31 : règle métier non respectée -> 400 avec le message précis. */
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRequestRule(InvalidRequestException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** SC-30 : e-mail déjà inscrit -> 409. */
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})

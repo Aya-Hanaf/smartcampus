@@ -1,10 +1,18 @@
 package ma.ensak.smartcampus.model;
 
+/** Types d'événements de sécurité enregistrés dans AuditEvent. */
 public final class AuditEventType {
 
     public static final String LOGIN_FAILED_3_TIMES = "LOGIN_FAILED_3_TIMES";
 
+    /** SC-32 : un administrateur a changé le rôle d'un utilisateur. */
     public static final String ROLE_CHANGED = "ROLE_CHANGED";
+
+    /** SC-30 : un étudiant a créé son compte. */
+    public static final String ACCOUNT_CREATED = "ACCOUNT_CREATED";
+
+    /** SC-31 : mot de passe réinitialisé avec un lien reçu par e-mail. */
+    public static final String PASSWORD_RESET = "PASSWORD_RESET";
 
     private AuditEventType() {
     }
