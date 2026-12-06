@@ -19,6 +19,29 @@ export interface LoginResponse extends SessionUser {
     expiresIn: number;
 }
 
+/** Corps de POST /api/auth/register (SC-30). */
+export interface RegisterRequest {
+    fullName: string;
+    email: string;
+    password: string;
+}
+
+export const MIN_PASSWORD_LENGTH = 8;
+
+/** Règles du mot de passe, vérifiées aussi côté backend. Renvoie null si tout est correct. */
+export function passwordProblem(password: string, confirmation: string): string | null {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+        return `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`;
+    }
+    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+        return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
+    }
+    if (password !== confirmation) {
+        return "Les deux mots de passe ne correspondent pas.";
+    }
+    return null;
+}
+
 export async function login(email: string, password: string): Promise<LoginResponse> {
     const { data } = await api.post<LoginResponse>("/auth/login", { email, password });
     localStorage.setItem(TOKEN_KEY, data.token);
@@ -28,6 +51,31 @@ export async function login(email: string, password: string): Promise<LoginRespo
         role: data.role,
     }));
     return data;
+}
+
+/** SC-30 : création d'un compte étudiant avec l'e-mail de l'école. */
+export async function register(request: RegisterRequest): Promise<void> {
+    await api.post("/auth/register", request);
+}
+
+/** SC-31 : demande d'un lien de réinitialisation, envoyé par e-mail. */
+export async function forgotPassword(email: string): Promise<void> {
+    await api.post("/auth/forgot-password", { email });
+}
+
+/** SC-31 : choix d'un nouveau mot de passe à partir du lien reçu. */
+export async function resetPassword(token: string, password: string): Promise<void> {
+    await api.post("/auth/reset-password", { token, password });
+}
+
+/** SC-30 : confirme l'adresse e-mail avec le jeton du lien reçu à l'inscription. */
+export async function verifyEmail(token: string): Promise<void> {
+    await api.post("/auth/verify-email", { token });
+}
+
+/** SC-30 : renvoie un lien de confirmation (réponse identique que le compte existe ou non). */
+export async function resendConfirmation(email: string): Promise<void> {
+    await api.post("/auth/resend-confirmation", { email });
 }
 
 export function getUser(): SessionUser | null {
@@ -50,6 +98,7 @@ export function isAuthenticated(): boolean {
         return false;
     }
 }
+
 /** SC-10 : déconnexion sécurisée. Le jeton est révoqué côté serveur, puis effacé du navigateur. */
 export async function logout(): Promise<void> {
     try {

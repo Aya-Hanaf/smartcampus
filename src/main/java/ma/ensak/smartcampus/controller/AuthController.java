@@ -2,9 +2,14 @@ package ma.ensak.smartcampus.controller;
 
 import jakarta.validation.Valid;
 import ma.ensak.smartcampus.dto.CurrentUserResponse;
+import ma.ensak.smartcampus.dto.ForgotPasswordRequest;
 import ma.ensak.smartcampus.dto.LoginRequest;
 import ma.ensak.smartcampus.dto.LoginResponse;
+import ma.ensak.smartcampus.dto.RegisterRequest;
+import ma.ensak.smartcampus.dto.ResetPasswordRequest;
 import ma.ensak.smartcampus.service.AuthService;
+import ma.ensak.smartcampus.service.PasswordResetService;
+import ma.ensak.smartcampus.service.RegistrationService;
 import ma.ensak.smartcampus.service.TokenRevocationService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import ma.ensak.smartcampus.dto.VerifyEmailRequest;
+import ma.ensak.smartcampus.service.EmailVerificationService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -26,16 +33,61 @@ public class AuthController {
 
     private final AuthService authService;
     private final TokenRevocationService tokenRevocationService;
+    private final RegistrationService registrationService;
+    private final PasswordResetService passwordResetService;
+    private final EmailVerificationService emailVerificationService;
 
-    public AuthController(AuthService authService, TokenRevocationService tokenRevocationService) {
+    public AuthController(AuthService authService,
+                          TokenRevocationService tokenRevocationService,
+                          RegistrationService registrationService,
+                          PasswordResetService passwordResetService,
+                          EmailVerificationService emailVerificationService) {
         this.authService = authService;
         this.tokenRevocationService = tokenRevocationService;
+        this.registrationService = registrationService;
+        this.passwordResetService = passwordResetService;
+        this.emailVerificationService = emailVerificationService;
     }
 
     /** SC-9 : connexion avec e-mail et mot de passe, renvoie un JWT. */
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
+    }
+
+    /** SC-30 : création d'un compte étudiant (route publique). */
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CurrentUserResponse register(@Valid @RequestBody RegisterRequest request) {
+        return registrationService.register(request);
+    }
+
+        /** SC-30 : confirmation de l'adresse e-mail avec le lien reçu. */
+    @PostMapping("/verify-email")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        emailVerificationService.confirm(request.token());
+    }
+
+    /** SC-30 : renvoie un lien de confirmation. Toujours 204, que le compte existe ou non. */
+    @PostMapping("/resend-confirmation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resendConfirmation(@Valid @RequestBody ForgotPasswordRequest request) {
+        emailVerificationService.resend(request.email());
+    }
+
+    /** SC-31 : demande d'un lien de réinitialisation. Toujours 204, que le compte existe ou non. */
+    @PostMapping("/forgot-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        passwordResetService.requestReset(request.email());
+    }
+
+    /** SC-31 : nouveau mot de passe à partir du lien reçu. */
+    @PostMapping("/reset-password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        passwordResetService.resetPassword(request.token(), request.password());
     }
 
     /** SC-33 : utilisateur connecté (route protégée : jeton JWT obligatoire). */

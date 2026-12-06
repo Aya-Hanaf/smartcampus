@@ -26,7 +26,7 @@ import java.nio.charset.StandardCharsets;
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity  
+@EnableMethodSecurity   // SC-32 : permet @PreAuthorize("hasRole('TEACHER')") sur les méthodes
 public class SecurityConfig {
 
     @Bean
@@ -34,6 +34,7 @@ public class SecurityConfig {
                                                    JwtService jwtService,
                                                    UserDetailsService userDetailsService,
                                                    TokenRevocationService tokenRevocationService,
+                                                   UserRepository userRepository,
                                                    ObjectMapper objectMapper) throws Exception {
         PathPatternRequestMatcher.Builder path = PathPatternRequestMatcher.withDefaults();
 
@@ -47,8 +48,13 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                path.matcher("/api/health"),      // utilisé par Jenkins, Docker, K8s
+                                path.matcher("/api/health"),                 // utilisé par Jenkins, Docker, K8s
                                 path.matcher("/api/auth/login"),
+                                path.matcher("/api/auth/register"),          // SC-30
+                                path.matcher("/api/auth/forgot-password"),   // SC-31
+                                path.matcher("/api/auth/reset-password"),    // SC-31
+                                path.matcher("/api/auth/verify-email"),        // SC-30
+                                path.matcher("/api/auth/resend-confirmation"), // SC-30
                                 path.matcher("/error"),
                                 path.matcher("/h2-console/**")
                         ).permitAll()
@@ -63,7 +69,8 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, e) -> writeError(response, objectMapper,
                                 HttpStatus.FORBIDDEN, "Vous n'avez pas les droits nécessaires pour cette action.")))
                 // SC-33 + SC-10 : vérification du jeton JWT (et de sa révocation) sur chaque requête
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService, tokenRevocationService),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtService, userDetailsService,
+                                tokenRevocationService, userRepository),
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
@@ -90,7 +97,7 @@ public class SecurityConfig {
                         .withUsername(user.getEmail())
                         .password(user.getPasswordHash())
                         .roles(user.getRole().name())
-                        .disabled(!user.isActive())
+                        .disabled(!user.isActive() || !user.isEmailVerified())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException(email));
     }

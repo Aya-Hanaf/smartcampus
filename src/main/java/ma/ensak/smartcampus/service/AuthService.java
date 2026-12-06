@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ma.ensak.smartcampus.dto.CurrentUserResponse;
+import ma.ensak.smartcampus.exception.EmailNotVerifiedException;
 
 import java.time.LocalDateTime;
 
@@ -67,6 +68,10 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             registerFailedAttempt(user, now);
             throw new InvalidCredentialsException();
+        }
+                // SC-30 : compte créé par inscription, e-mail pas encore confirmé
+        if (!user.isEmailVerified()) {
+            throw new EmailNotVerifiedException();
         }
 
         if (!user.isActive()) {

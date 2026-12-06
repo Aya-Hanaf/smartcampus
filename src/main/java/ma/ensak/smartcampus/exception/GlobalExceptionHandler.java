@@ -8,6 +8,11 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+/**
+ * Transforme les exceptions métier en réponses JSON compréhensibles.
+ * Chaque exception a son propre handler : aucune ne doit tomber dans un
+ * message générique du type « Erreur inconnue » (cf. bug SC-13).
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -27,6 +32,13 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
+    /** SC-30 : e-mail pas encore confirmé -> 403, avec un code que le frontend reconnaît. */
+    @ExceptionHandler(EmailNotVerifiedException.class)
+    public ResponseEntity<ErrorResponse> handleEmailNotVerified(EmailNotVerifiedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ErrorResponse(HttpStatus.FORBIDDEN.value(), ex.getMessage(), EmailNotVerifiedException.CODE));
+    }
+
     /** SC-32 : utilisateur demandé inexistant -> 404. */
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleUserNotFound(UserNotFoundException ex) {
@@ -37,6 +49,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRoleChangeException.class)
     public ResponseEntity<ErrorResponse> handleInvalidRoleChange(InvalidRoleChangeException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** SC-30, SC-31 : règle métier non respectée -> 400 avec le message précis. */
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidRequestRule(InvalidRequestException ex) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /** SC-30 : e-mail déjà inscrit -> 409. */
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyUsed(EmailAlreadyUsedException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     /** SC-37 : créneau déjà réservé -> 409. */

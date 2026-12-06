@@ -31,6 +31,19 @@ public class User {
     private int failedLogins = 0;
 
     private LocalDateTime lockedUntil;
+        /**
+     * SC-31 : version des jetons. Augmentée à chaque réinitialisation du mot de passe :
+     * les jetons portant une ancienne version sont refusés (sessions ouvertes invalidées).
+     * Nullable pour s'ajouter sans problème aux tables existantes (null = 0).
+     */
+    @Column(name = "token_version")
+    private Integer tokenVersion;
+        /**
+     * SC-30 : adresse e-mail confirmée par le lien reçu à l'inscription.
+     * null = compte créé avant SC-30 ou par l'administrateur : considéré comme confirmé.
+     */
+    @Column(name = "email_verified")
+    private Boolean emailVerified;
 
     protected User() {
         // requis par JPA
@@ -70,4 +83,19 @@ public class User {
 
     public LocalDateTime getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(LocalDateTime lockedUntil) { this.lockedUntil = lockedUntil; }
+        public int getTokenVersion() {
+        return tokenVersion == null ? 0 : tokenVersion;
+    }
+
+    /** SC-31 : invalide tous les jetons déjà émis pour cet utilisateur. */
+    public void invalidateTokens() {
+        this.tokenVersion = getTokenVersion() + 1;
+    }
+        public boolean isEmailVerified() {
+        return emailVerified == null || emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
 }
