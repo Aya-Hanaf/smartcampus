@@ -5,3 +5,12 @@ target/
 .vscode/
 .DS_Store
 .env
+# Terraform (TP6) : ni l'état, ni les plans, ni les secrets dans Git
+**/.terraform/
+*.tfstate
+*.tfstate.*
+tfplan*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
