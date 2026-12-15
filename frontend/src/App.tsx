@@ -6,6 +6,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
+import RoomDetails from "./pages/RoomDetails";
 import Rooms from "./pages/Rooms";
 import VerifyEmail from "./pages/VerifyEmail";
 
@@ -24,6 +25,7 @@ export default function App() {
                 <Route element={<Layout />}>
                     <Route path="/" element={<Home />} />
                     <Route path="/rooms" element={<Rooms />} />
+                    <Route path="/rooms/:roomId" element={<RoomDetails />} />
                 </Route>
             </Route>
 

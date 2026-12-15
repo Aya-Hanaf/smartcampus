@@ -24,6 +24,14 @@ DB_URL=jdbc:postgresql://host:5432/smartcampus DB_USER=... DB_PASSWORD=... \
   java -jar target/smartcampus-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
 ```
 
+Pour une base PostgreSQL existante utilisée avec `ddl-auto: validate`, ajouter la colonne de la fiche salle avant le déploiement :
+
+```sql
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS floor INTEGER;
+```
+
+Renseigner ensuite les étages connus (`0` pour le rez-de-chaussée).
+
 ## Organisation du code
 
 ```

@@ -61,18 +61,22 @@ public class RoomDataLoader implements ApplicationRunner {
 
         // ── Salles ──────────────────────────────────────────────────
         Room r1 = new Room("TD 1", 30, RoomType.TD, b1);
+        r1.setFloor(1);
         r1.getEquipment().add(projector);
         r1.getEquipment().add(whiteboard);
 
         Room r2 = new Room("TD 2", 30, RoomType.TD, b1);
+        r2.setFloor(1);
         r2.getEquipment().add(whiteboard);
 
         Room r3 = new Room("Laboratoire 1", 20, RoomType.LABORATORY, b1);
+        r3.setFloor(2);
         r3.getEquipment().add(projector);
         r3.getEquipment().add(computer);
         r3.getEquipment().add(whiteboard);
 
         Room r4 = new Room("Amphithéâtre 1", 200, RoomType.AMPHITHEATER, b2);
+        r4.setFloor(0);
 
         roomRepository.save(r1);
         roomRepository.save(r2);
@@ -81,8 +85,10 @@ public class RoomDataLoader implements ApplicationRunner {
 
         // SC-16 : les étudiants ne réservent que des salles de travail (règle de gestion 2)
         Room r5 = new Room("Salle de travail 1", 8, RoomType.WORK, b1);
+        r5.setFloor(0);
         r5.getEquipment().add(whiteboard);
         Room r6 = new Room("Salle de travail 2", 12, RoomType.WORK, b2);
+        r6.setFloor(1);
         r6.getEquipment().add(computer);
         r6.getEquipment().add(whiteboard);
         roomRepository.save(r5);

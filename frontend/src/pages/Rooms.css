@@ -40,3 +40,23 @@
     border: 1px solid var(--border);
     border-radius: 8px;
 }
+
+.room-details {
+    max-width: 42rem;
+    margin-inline: auto;
+    text-align: left;
+}
+
+.room-details dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.5rem 1rem;
+}
+
+.room-details dt {
+    font-weight: 600;
+}
+
+.room-details dd {
+    margin: 0;
+}
