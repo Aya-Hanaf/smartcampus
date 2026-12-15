@@ -2,7 +2,6 @@ package ma.ensak.smartcampus.model;
 
 import ma.ensak.smartcampus.dto.EquipmentDto;
 import ma.ensak.smartcampus.dto.RoomResponseDto;
-import ma.ensak.smartcampus.model.RoomType;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -25,6 +24,7 @@ public class RoomMapper {
                 room.getType(),
                 room.getBuilding().getId(),
                 room.getBuilding().getName(),
+                room.getFloor(),
                 toEquipmentDtos(room.getEquipment())
         );
     }
@@ -51,6 +51,7 @@ public class RoomMapper {
                 building
         );
         room.setId(dto.id());
+        room.setFloor(dto.floor());
         return room;
     }
 

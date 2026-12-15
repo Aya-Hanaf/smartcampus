@@ -2,6 +2,7 @@ package ma.ensak.smartcampus.service;
 
 import ma.ensak.smartcampus.dto.RoomFilterParams;
 import ma.ensak.smartcampus.dto.RoomResponseDto;
+import ma.ensak.smartcampus.exception.ResourceNotFoundException;
 import ma.ensak.smartcampus.model.Equipment;
 import ma.ensak.smartcampus.model.Room;
 import ma.ensak.smartcampus.model.RoomMapper;
@@ -29,6 +30,13 @@ public class RoomService {
     public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository) {
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public RoomResponseDto findById(Long id) {
+        return roomRepository.findById(id)
+                .map(RoomMapper::toDto)
+                .orElseThrow(() -> new ResourceNotFoundException("Salle introuvable."));
     }
 
     @Transactional(readOnly = true)

@@ -19,6 +19,8 @@ public class Room {
     @Column(nullable = false)
     private int capacity;
 
+    private Integer floor;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private RoomType type;
@@ -65,6 +67,14 @@ public class Room {
 
     public void setCapacity(int capacity) {
         this.capacity = capacity;
+    }
+
+    public Integer getFloor() {
+        return floor;
+    }
+
+    public void setFloor(Integer floor) {
+        this.floor = floor;
     }
 
     public RoomType getType() {

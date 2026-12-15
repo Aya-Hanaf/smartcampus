@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { apiErrorMessage } from "../api/errors";
 import { findAvailableRooms, type Room } from "../api/rooms";
 import "./Rooms.css";
@@ -55,7 +56,7 @@ export default function Rooms() {
                     <ul className="rooms-list" aria-label="Salles disponibles">
                         {search.rooms.map((room) => (
                             <li key={room.id}>
-                                <h2>{room.name}</h2>
+                                <h2><Link to={`/rooms/${room.id}`}>{room.name}</Link></h2>
                                 <p>Capacité : {room.capacity}</p>
                                 <p>Bâtiment : {room.buildingName}</p>
                             </li>

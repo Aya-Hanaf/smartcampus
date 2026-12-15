@@ -12,6 +12,7 @@ public record RoomResponseDto(
         RoomType type,
         Long buildingId,
         String buildingName,
+        Integer floor,
         List<EquipmentDto> equipment
 ) {
 }

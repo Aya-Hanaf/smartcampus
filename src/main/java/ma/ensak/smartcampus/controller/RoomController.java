@@ -7,6 +7,7 @@ import ma.ensak.smartcampus.model.RoomType;
 import ma.ensak.smartcampus.service.RoomService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +20,7 @@ import java.util.List;
 /**
  * API REST des salles.
  * GET /api/rooms : recherche des salles avec filtres optionnels.
+ * GET /api/rooms/{id} : fiche détaillée d'une salle.
  *
  * <p>Exemples de requêtes :</p>
  * <pre>
@@ -39,6 +41,11 @@ public class RoomController {
 
     public RoomController(RoomService roomService) {
         this.roomService = roomService;
+    }
+
+    @GetMapping("/{id}")
+    public RoomResponseDto getRoom(@PathVariable Long id) {
+        return roomService.findById(id);
     }
 
     @GetMapping
