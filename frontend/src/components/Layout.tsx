@@ -14,6 +14,7 @@ export default function Layout() {
             <nav className="navbar">
                 <div className="nav-links">
                     <Link to="/">Home</Link>
+                    <Link to="/rooms">Salles</Link>
                 </div>
                 <button className="logout-btn" onClick={handleLogout}>Logout</button>
             </nav>

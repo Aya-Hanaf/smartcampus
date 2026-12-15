@@ -2,17 +2,20 @@ package ma.ensak.smartcampus.dto;
 
 import ma.ensak.smartcampus.model.RoomType;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
  * Paramètres de filtre pour la recherche des salles.
- * Tous les champs sont optionnels ; s'ils sont null/absents, le filtre correspondant n'est pas appliqué.
+ * Les filtres sont optionnels ; les deux bornes d'un créneau sont renseignées ensemble.
  */
 public record RoomFilterParams(
         Integer capacity,
         RoomType type,
         Long buildingId,
         List<String> equipment,
-        String keyword
+        String keyword,
+        LocalDateTime start,
+        LocalDateTime end
 ) {
 }

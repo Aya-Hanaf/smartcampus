@@ -66,6 +66,12 @@ body {
   margin: 0;
 }
 
+.nav-links {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
 h1,
 h2 {
   font-family: var(--heading);
