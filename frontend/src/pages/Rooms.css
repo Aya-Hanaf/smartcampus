@@ -1,0 +1,42 @@
+.rooms-page {
+    padding: 0 1rem 2rem;
+}
+
+.rooms-page fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: center;
+    gap: 1rem;
+    margin: 0 0 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.rooms-page label {
+    display: grid;
+    gap: 0.25rem;
+    text-align: left;
+}
+
+.rooms-page input,
+.rooms-page button {
+    font: inherit;
+    padding: 0.35rem 0.6rem;
+}
+
+.rooms-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+}
+
+.rooms-list li {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}

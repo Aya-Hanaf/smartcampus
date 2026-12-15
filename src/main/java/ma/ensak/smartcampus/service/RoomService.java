@@ -6,8 +6,10 @@ import ma.ensak.smartcampus.model.Equipment;
 import ma.ensak.smartcampus.model.Room;
 import ma.ensak.smartcampus.model.RoomMapper;
 import ma.ensak.smartcampus.model.RoomType;
+import ma.ensak.smartcampus.repository.BookingRepository;
 import ma.ensak.smartcampus.repository.RoomRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
@@ -16,21 +18,30 @@ import java.util.stream.Collectors;
 
 /**
  * Service de gestion des salles.
- * Il applique les filtres (capacité, type, équipement, bâtiment, mot-clé)
- * en combinant les résultats des repositories puis filtre en mémoire
- * pour l'aspect "équipement" (un salle doit posséder TOUS les équipements demandés).
+ * Applique les filtres du catalogue et exclut les salles occupées sur le créneau demandé.
  */
 @Service
 public class RoomService {
 
     private final RoomRepository roomRepository;
+    private final BookingRepository bookingRepository;
 
-    public RoomService(RoomRepository roomRepository) {
+    public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository) {
         this.roomRepository = roomRepository;
+        this.bookingRepository = bookingRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<RoomResponseDto> findAllWithFilters(RoomFilterParams filter) {
         List<Room> rooms = roomRepository.findAll();
+
+        if (filter.start() != null) {
+            Set<Long> bookedRoomIds = new HashSet<>(bookingRepository.findBookedRoomIds(
+                    filter.start(), filter.end(), BookingRepository.ACTIVE_STATUSES));
+            rooms = rooms.stream()
+                    .filter(room -> !bookedRoomIds.contains(room.getId()))
+                    .toList();
+        }
 
         if (filter.capacity() != null) {
             int capacity = filter.capacity();

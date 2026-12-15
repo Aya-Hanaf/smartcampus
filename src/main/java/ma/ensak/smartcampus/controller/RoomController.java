@@ -2,6 +2,7 @@ package ma.ensak.smartcampus.controller;
 
 import ma.ensak.smartcampus.dto.RoomFilterParams;
 import ma.ensak.smartcampus.dto.RoomResponseDto;
+import ma.ensak.smartcampus.exception.InvalidRequestException;
 import ma.ensak.smartcampus.model.RoomType;
 import ma.ensak.smartcampus.service.RoomService;
 import org.springframework.http.HttpStatus;
@@ -11,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
@@ -25,6 +28,7 @@ import java.util.List;
  *   GET /api/rooms?building=1
  *   GET /api/rooms?equipment=projector,projector2
  *   GET /api/rooms?keyword=TD
+ *   GET /api/rooms?start=2026-12-16T10:00&amp;end=2026-12-16T12:00
  * </pre>
  */
 @RestController
@@ -43,12 +47,34 @@ public class RoomController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long building,
             @RequestParam(required = false) List<String> equipment,
-            @RequestParam(required = false) String keyword
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String start,
+            @RequestParam(required = false) String end
     ) {
+        if ((start == null) != (end == null)) {
+            throw new InvalidRequestException("Renseignez le début et la fin du créneau.");
+        }
+        LocalDateTime slotStart = parseSlotDateTime(start);
+        LocalDateTime slotEnd = parseSlotDateTime(end);
+        if (slotStart != null && !slotEnd.isAfter(slotStart)) {
+            throw new InvalidRequestException("La fin du créneau doit être après le début.");
+        }
+
         RoomType roomType = parseRoomType(type);
         return roomService.findAllWithFilters(
-                new RoomFilterParams(capacity, roomType, building, equipment, keyword)
+                new RoomFilterParams(capacity, roomType, building, equipment, keyword, slotStart, slotEnd)
         );
+    }
+
+    private LocalDateTime parseSlotDateTime(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(value);
+        } catch (DateTimeParseException ex) {
+            throw new InvalidRequestException("Le créneau doit utiliser des dates et heures locales au format ISO (ex. 2026-12-16T10:00).");
+        }
     }
 
     /**
