@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -77,11 +78,21 @@ public class AuthController {
         return registrationService.register(request);
     }
 
-    /** SC-30 : confirmation de l'adresse e-mail avec le lien reçu. */
+    /** SC-30 : confirmation de l'adresse e-mail avec le lien reçu (utilisé par la page React). */
     @PostMapping("/verify-email")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
         emailVerificationService.confirm(request.token());
+    }
+
+    /**
+     * SC-55 : même confirmation, directement depuis le lien (GET /api/auth/verify?token=...).
+     * Lien à usage unique, valable 24 h ; expiré ou déjà utilisé -> 400.
+     */
+    @GetMapping("/verify")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void verifyEmailFromLink(@RequestParam String token) {
+        emailVerificationService.confirm(token);
     }
 
     /** SC-30 : renvoie un lien de confirmation. Toujours 204, que le compte existe ou non. */
