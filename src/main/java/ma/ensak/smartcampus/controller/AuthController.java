@@ -2,6 +2,7 @@ package ma.ensak.smartcampus.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import ma.ensak.smartcampus.dto.ChangePasswordRequest;
 import ma.ensak.smartcampus.dto.CurrentUserResponse;
 import ma.ensak.smartcampus.dto.ForgotPasswordRequest;
 import ma.ensak.smartcampus.dto.LoginRequest;
@@ -12,6 +13,7 @@ import ma.ensak.smartcampus.dto.VerifyEmailRequest;
 import ma.ensak.smartcampus.service.AuthService;
 import ma.ensak.smartcampus.service.EmailVerificationService;
 import ma.ensak.smartcampus.service.LoginRateLimiter;
+import ma.ensak.smartcampus.service.PasswordChangeService;
 import ma.ensak.smartcampus.service.PasswordResetService;
 import ma.ensak.smartcampus.service.RegistrationService;
 import ma.ensak.smartcampus.service.TokenRevocationService;
@@ -21,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,19 +42,22 @@ public class AuthController {
     private final PasswordResetService passwordResetService;
     private final EmailVerificationService emailVerificationService;
     private final LoginRateLimiter loginRateLimiter;
+    private final PasswordChangeService passwordChangeService;
 
     public AuthController(AuthService authService,
                           TokenRevocationService tokenRevocationService,
                           RegistrationService registrationService,
                           PasswordResetService passwordResetService,
                           EmailVerificationService emailVerificationService,
-                          LoginRateLimiter loginRateLimiter) {
+                          LoginRateLimiter loginRateLimiter,
+                          PasswordChangeService passwordChangeService) {
         this.authService = authService;
         this.tokenRevocationService = tokenRevocationService;
         this.registrationService = registrationService;
         this.passwordResetService = passwordResetService;
         this.emailVerificationService = emailVerificationService;
         this.loginRateLimiter = loginRateLimiter;
+        this.passwordChangeService = passwordChangeService;
     }
 
     /**
@@ -97,6 +103,18 @@ public class AuthController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         passwordResetService.resetPassword(request.token(), request.password());
+    }
+
+    /**
+     * SC-53 : changement du mot de passe par l'utilisateur connecté (jeton obligatoire).
+     * Tous les jetons existants sont ensuite révoqués : il faut se reconnecter.
+     */
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@AuthenticationPrincipal UserDetails principal,
+                               @Valid @RequestBody ChangePasswordRequest request) {
+        passwordChangeService.changePassword(principal.getUsername(),
+                request.currentPassword(), request.newPassword());
     }
 
     /** SC-33 : utilisateur connecté (route protégée : jeton JWT obligatoire). */
