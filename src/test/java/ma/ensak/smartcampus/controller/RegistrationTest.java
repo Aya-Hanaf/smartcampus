@@ -6,6 +6,7 @@ import ma.ensak.smartcampus.model.User;
 import ma.ensak.smartcampus.repository.AuditEventRepository;
 import ma.ensak.smartcampus.repository.EmailVerificationTokenRepository;
 import ma.ensak.smartcampus.repository.UserRepository;
+import ma.ensak.smartcampus.service.LoginRateLimiter;
 import ma.ensak.smartcampus.service.PasswordResetNotifier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,12 +43,14 @@ class RegistrationTest {
     @Autowired private UserRepository userRepository;
     @Autowired private AuditEventRepository auditEventRepository;
     @Autowired private EmailVerificationTokenRepository tokenRepository;
+    @Autowired private LoginRateLimiter loginRateLimiter;   // SC-66
 
     // remplace l'envoi réel : on récupère le lien comme si on lisait l'e-mail
     @MockitoBean private PasswordResetNotifier notifier;
 
     @BeforeEach
     void setUp() {
+        loginRateLimiter.reset();   // SC-66 : compteur par IP remis à zéro
         cleanDatabase();
     }
 

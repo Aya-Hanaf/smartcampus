@@ -1,5 +1,6 @@
 package ma.ensak.smartcampus.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import ma.ensak.smartcampus.dto.CurrentUserResponse;
 import ma.ensak.smartcampus.dto.ForgotPasswordRequest;
@@ -7,7 +8,10 @@ import ma.ensak.smartcampus.dto.LoginRequest;
 import ma.ensak.smartcampus.dto.LoginResponse;
 import ma.ensak.smartcampus.dto.RegisterRequest;
 import ma.ensak.smartcampus.dto.ResetPasswordRequest;
+import ma.ensak.smartcampus.dto.VerifyEmailRequest;
 import ma.ensak.smartcampus.service.AuthService;
+import ma.ensak.smartcampus.service.EmailVerificationService;
+import ma.ensak.smartcampus.service.LoginRateLimiter;
 import ma.ensak.smartcampus.service.PasswordResetService;
 import ma.ensak.smartcampus.service.RegistrationService;
 import ma.ensak.smartcampus.service.TokenRevocationService;
@@ -22,8 +26,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import ma.ensak.smartcampus.dto.VerifyEmailRequest;
-import ma.ensak.smartcampus.service.EmailVerificationService;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -36,22 +38,29 @@ public class AuthController {
     private final RegistrationService registrationService;
     private final PasswordResetService passwordResetService;
     private final EmailVerificationService emailVerificationService;
+    private final LoginRateLimiter loginRateLimiter;
 
     public AuthController(AuthService authService,
                           TokenRevocationService tokenRevocationService,
                           RegistrationService registrationService,
                           PasswordResetService passwordResetService,
-                          EmailVerificationService emailVerificationService) {
+                          EmailVerificationService emailVerificationService,
+                          LoginRateLimiter loginRateLimiter) {
         this.authService = authService;
         this.tokenRevocationService = tokenRevocationService;
         this.registrationService = registrationService;
         this.passwordResetService = passwordResetService;
         this.emailVerificationService = emailVerificationService;
+        this.loginRateLimiter = loginRateLimiter;
     }
 
-    /** SC-9 : connexion avec e-mail et mot de passe, renvoie un JWT. */
+    /**
+     * SC-9 : connexion avec e-mail et mot de passe, renvoie un JWT.
+     * SC-66 : au-delà de 10 tentatives par minute depuis la même IP -> 429.
+     */
     @PostMapping("/login")
-    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request, HttpServletRequest httpRequest) {
+        loginRateLimiter.checkAndRecord(httpRequest.getRemoteAddr());
         return authService.login(request);
     }
 
@@ -62,7 +71,7 @@ public class AuthController {
         return registrationService.register(request);
     }
 
-        /** SC-30 : confirmation de l'adresse e-mail avec le lien reçu. */
+    /** SC-30 : confirmation de l'adresse e-mail avec le lien reçu. */
     @PostMapping("/verify-email")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
