@@ -1,0 +1,9 @@
+# SC-68 : Prometheus interroge l'API toutes les 15 s
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: smartcampus-api
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["api:8090"]        # "api" = nom du service dans docker-compose

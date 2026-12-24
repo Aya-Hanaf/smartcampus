@@ -35,6 +35,21 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
                           @Param("end") LocalDateTime end,
                           @Param("statuses") Collection<BookingStatus> statuses);
 
+    /** SC-39 : même contrôle, en ignorant la réservation que l'on est en train de déplacer. */
+    @Query("""
+            select count(b) > 0 from Booking b
+            where b.room.id = :roomId
+              and b.id <> :excludedId
+              and b.status in :statuses
+              and b.startTime < :end
+              and b.endTime > :start
+            """)
+    boolean existsOverlapExcluding(@Param("roomId") Long roomId,
+                                   @Param("start") LocalDateTime start,
+                                   @Param("end") LocalDateTime end,
+                                   @Param("statuses") Collection<BookingStatus> statuses,
+                                   @Param("excludedId") Long excludedId);
+
     /** SC-14 (Aymen) : identifiants des salles déjà prises sur un créneau, à exclure de la recherche. */
     @Query("""
             select distinct b.room.id from Booking b
@@ -75,4 +90,32 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Room r where r.id = :id")
     Optional<Room> findRoomForUpdate(@Param("id") Long id);
+
+    /** SC-62 : réservations confirmées commencées avant :limit (début + 15 min) et sans confirmation de présence. */
+    @Query("""
+            select b from Booking b
+            join fetch b.user
+            join fetch b.room r
+            join fetch r.building
+            where b.status = ma.ensak.smartcampus.model.BookingStatus.CONFIRMED
+              and b.checkedInAt is null
+              and b.startTime <= :limit
+              and b.endTime > :now
+            """)
+    List<Booking> findNoShows(@Param("limit") LocalDateTime limit, @Param("now") LocalDateTime now);
+
+    /** SC-63 : réservations confirmées pas encore terminées, pour l'export .ics. */
+    @Query("""
+            select b from Booking b
+            join fetch b.room r
+            join fetch r.building
+            where b.user.id = :userId
+              and b.status = ma.ensak.smartcampus.model.BookingStatus.CONFIRMED
+              and b.endTime > :now
+            order by b.startTime asc
+            """)
+    List<Booking> findUpcomingConfirmed(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+    /** SC-40 : séances d'une série appartenant à un utilisateur. */
+    List<Booking> findBySeriesIdAndUserId(String seriesId, Long userId);
 }

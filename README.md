@@ -84,3 +84,32 @@ kubectl port-forward svc/smartcampus 8085:80      # puis : curl localhost:8085/a
 
 Le fichier `k8s/secret.yaml` ne contient que des valeurs fictives : en environnement réel, le Secret est créé avec
 `kubectl create secret generic smartcampus-secret --from-literal=DB_PASSWORD=... --from-literal=APP_JWT_SECRET=...`.
+
+## Supervision (Prometheus + Grafana)
+
+`docker compose up -d --build` lance aussi Prometheus et Grafana (ajouter `GRAFANA_ADMIN_PASSWORD` dans `.env`).
+
+| Outil | Adresse | Rôle |
+|---|---|---|
+| Métriques de l'API | `http://localhost:8090/actuator/prometheus` | Exposées par Spring Boot Actuator |
+| Prometheus | `http://localhost:9090` | Collecte les métriques toutes les 15 s |
+| Grafana | `http://localhost:3000` (admin) | Tableau de bord « SmartCampus — API » : requêtes/s, temps de réponse p95, erreurs 5xx, mémoire |
+
+## Pipeline Jenkins
+
+`Checkout → Build → Test → Frontend (npm ci, lint, build, audit) → SonarQube + Quality Gate → OWASP Dependency-Check → Image Docker → Trivy → Deploy`
+
+Le pipeline échoue, et rien n'est déployé, si un test échoue, si le frontend ne compile pas, si SonarQube refuse le code
+ou si une vulnérabilité critique est trouvée (dépendances Maven CVSS ≥ 9, dépendances npm, image Docker).
+
+Préparer la VM Jenkins (une seule fois) :
+
+1. Node.js 22 : `curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt-get install -y nodejs`
+2. Docker pour Jenkins : `sudo usermod -aG docker jenkins && sudo systemctl restart jenkins`
+3. Trivy : voir https://trivy.dev (paquet apt `trivy`)
+4. SonarQube : `sudo sysctl -w vm.max_map_count=262144` puis
+   `docker run -d --name sonarqube --restart unless-stopped -p 9000:9000 sonarqube:lts-community`.
+   Dans Jenkins : plugin « SonarQube Scanner », serveur nommé `sonarqube` (URL `http://localhost:9000`, jeton SonarQube en credential).
+   Dans SonarQube : webhook vers `http://172.17.0.1:8080/sonarqube-webhook/` (pour le Quality Gate).
+5. Clé d'API NVD (gratuite, https://nvd.nist.gov/developers/request-an-api-key) enregistrée dans Jenkins
+   en credential « Secret text » d'identifiant `nvd-api-key`. Le premier scan OWASP télécharge la base (10 à 20 min).

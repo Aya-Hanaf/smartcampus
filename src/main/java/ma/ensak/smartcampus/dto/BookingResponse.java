@@ -13,7 +13,9 @@ public record BookingResponse(
         String buildingName,
         LocalDateTime start,
         LocalDateTime end,
-        BookingStatus status
+        BookingStatus status,
+        LocalDateTime checkedInAt,   // SC-62 : null tant que la présence n'est pas confirmée
+        String seriesId              // SC-40 : null pour une réservation simple
 ) {
     public static BookingResponse from(Booking booking) {
         return new BookingResponse(
@@ -23,6 +25,8 @@ public record BookingResponse(
                 booking.getRoom().getBuilding().getName(),
                 booking.getStartTime(),
                 booking.getEndTime(),
-                booking.getStatus());
+                booking.getStatus(),
+                booking.getCheckedInAt(),
+                booking.getSeriesId());
     }
 }

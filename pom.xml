@@ -19,6 +19,10 @@
 
     <properties>
         <java.version>21</java.version>
+        <!-- SC-29 : SonarQube (le serveur et le jeton sont fournis par Jenkins) -->
+        <sonar.projectKey>smartcampus</sonar.projectKey>
+        <sonar.projectName>SmartCampus</sonar.projectName>
+        <sonar.exclusions>frontend/**,infra/**</sonar.exclusions>
     </properties>
 
     <dependencies>
@@ -89,6 +93,17 @@
           <groupId>org.springframework.boot</groupId>
           <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
+
+        <!-- SC-68 : supervision (/actuator/health, /actuator/prometheus) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -96,6 +111,27 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- SC-29 : dépendances vulnérables (OWASP Dependency-Check). Lancé par Jenkins :
+                 mvn dependency-check:check ; le build échoue si une vulnérabilité a un score CVSS >= 9 (critique). -->
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>12.1.0</version>
+                <configuration>
+                    <failBuildOnCVSS>9</failBuildOnCVSS>
+                    <formats>
+                        <format>HTML</format>
+                        <format>XML</format>
+                    </formats>
+                    <skipTestScope>true</skipTestScope>
+                    <!-- analyseurs inutiles ici (pas de .NET, Ruby, etc.) : analyse plus rapide -->
+                    <assemblyAnalyzerEnabled>false</assemblyAnalyzerEnabled>
+                    <nodeAnalyzerEnabled>false</nodeAnalyzerEnabled>
+                    <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
+                    <retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+                    <ossindexAnalyzerEnabled>false</ossindexAnalyzerEnabled>
+                </configuration>
             </plugin>
         </plugins>
     </build>
