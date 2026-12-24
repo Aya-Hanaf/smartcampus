@@ -6,6 +6,7 @@ import ma.ensak.smartcampus.model.User;
 import ma.ensak.smartcampus.repository.AuditEventRepository;
 import ma.ensak.smartcampus.repository.PasswordResetTokenRepository;
 import ma.ensak.smartcampus.repository.UserRepository;
+import ma.ensak.smartcampus.service.LoginRateLimiter;
 import ma.ensak.smartcampus.service.PasswordResetNotifier;
 import ma.ensak.smartcampus.service.PasswordResetService;
 import org.junit.jupiter.api.AfterEach;
@@ -55,6 +56,7 @@ class PasswordResetTest {
     @Autowired private PasswordResetTokenRepository tokenRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
+    @Autowired private LoginRateLimiter loginRateLimiter;   // SC-66
 
     // remplace l'envoi réel : on récupère le lien comme si on lisait l'e-mail
     @MockitoBean private PasswordResetNotifier notifier;
@@ -63,6 +65,7 @@ class PasswordResetTest {
 
     @BeforeEach
     void setUp() {
+        loginRateLimiter.reset();   // SC-66 : compteur par IP remis à zéro
         cleanDatabase();
         user = userRepository.save(new User(EMAIL, passwordEncoder.encode(OLD_PASSWORD), "Étudiant Reset", Role.STUDENT));
     }
@@ -207,7 +210,8 @@ class PasswordResetTest {
 
         login(NEW_PASSWORD).andExpect(status().isOk());
     }
-        // Critère 3 de SC-31 : après réinitialisation, les sessions ouvertes sont invalidées
+
+    // Critère 3 de SC-31 : après réinitialisation, les sessions ouvertes sont invalidées
     @Test
     void resetInvalidatesOpenSessions() throws Exception {
         String oldSession = "Bearer " + jwtService.generateToken(user);

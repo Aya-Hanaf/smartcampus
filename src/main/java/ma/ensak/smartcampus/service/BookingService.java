@@ -15,6 +15,8 @@ import ma.ensak.smartcampus.model.RoomType;
 import ma.ensak.smartcampus.model.User;
 import ma.ensak.smartcampus.repository.BookingRepository;
 import ma.ensak.smartcampus.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +29,7 @@ import java.util.List;
 
 import static ma.ensak.smartcampus.repository.BookingRepository.ACTIVE_STATUSES;
 
-/** Réservations : créer (SC-16), sans chevauchement (SC-37), lister (SC-38), annuler (SC-17). */
+/** Réservations : créer (SC-16), sans chevauchement (SC-37), lister (SC-38), annuler (SC-17), e-mail (SC-45). */
 @Service
 public class BookingService {
 
@@ -38,11 +40,18 @@ public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;   // SC-45
+    private final String frontendUrl;                         // SC-45
     private final Clock clock;
 
-    public BookingService(BookingRepository bookingRepository, UserRepository userRepository) {
+    public BookingService(BookingRepository bookingRepository,
+                          UserRepository userRepository,
+                          ApplicationEventPublisher eventPublisher,
+                          @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
+        this.eventPublisher = eventPublisher;
+        this.frontendUrl = frontendUrl;
         this.clock = Clock.systemDefaultZone();
     }
 
@@ -65,6 +74,21 @@ public class BookingService {
         }
 
         Booking saved = bookingRepository.save(new Booking(user, room, start, end, status));
+
+        // SC-45 : l'e-mail partira après l'enregistrement (voir BookingConfirmationListener)
+        if (saved.getStatus() == BookingStatus.CONFIRMED) {
+            eventPublisher.publishEvent(new BookingConfirmedEvent(
+                    saved.getId(),
+                    user.getEmail(),
+                    user.getFullName(),
+                    room.getName(),
+                    room.getBuilding().getName(),
+                    start.toLocalDate(),
+                    start.toLocalTime(),
+                    end.toLocalTime(),
+                    frontendUrl + "/my-bookings?cancel=" + saved.getId()));
+        }
+
         return BookingResponse.from(saved);
     }
 

@@ -54,6 +54,7 @@ public class SecurityConfig {
                                 path.matcher("/api/auth/forgot-password"),   // SC-31
                                 path.matcher("/api/auth/reset-password"),    // SC-31
                                 path.matcher("/api/auth/verify-email"),        // SC-30
+                                path.matcher("/api/auth/verify"),              // SC-55
                                 path.matcher("/api/auth/resend-confirmation"), // SC-30
                                 path.matcher("/error"),
                                 path.matcher("/h2-console/**")

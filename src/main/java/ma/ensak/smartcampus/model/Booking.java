@@ -34,6 +34,10 @@ public class Booking {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    /** SC-46 : date d'envoi du rappel ; null tant qu'il n'est pas parti (un seul rappel par réservation). */
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
+
     protected Booking() {
         // requis par JPA
     }
@@ -55,4 +59,6 @@ public class Booking {
     public BookingStatus getStatus() { return status; }
     public void setStatus(BookingStatus status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getReminderSentAt() { return reminderSentAt; }
+    public void setReminderSentAt(LocalDateTime reminderSentAt) { this.reminderSentAt = reminderSentAt; }
 }

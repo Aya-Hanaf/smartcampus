@@ -6,6 +6,7 @@ import ma.ensak.smartcampus.model.Role;
 import ma.ensak.smartcampus.model.User;
 import ma.ensak.smartcampus.repository.AuditEventRepository;
 import ma.ensak.smartcampus.repository.UserRepository;
+import ma.ensak.smartcampus.service.LoginRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,9 +37,11 @@ class AccountLockTest {
     @Autowired private UserRepository userRepository;
     @Autowired private AuditEventRepository auditEventRepository;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private LoginRateLimiter loginRateLimiter;   // SC-66
 
     @BeforeEach
     void setUp() {
+        loginRateLimiter.reset();   // SC-66 : compteur par IP remis à zéro
         auditEventRepository.deleteAll();
         userRepository.deleteAll();
         userRepository.save(new User(EMAIL, passwordEncoder.encode(PASSWORD), "Étudiant Test", Role.STUDENT));
