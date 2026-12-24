@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * SC-45 : utilisé quand l'envoi d'e-mails est désactivé (app.mail.enabled=false, par défaut) :
- * la confirmation est écrite dans les logs. Sert pour les tests, sur Jenkins et avec mvn spring-boot:run.
+ * SC-45 / SC-46 : utilisé quand l'envoi d'e-mails est désactivé (app.mail.enabled=false, par défaut) :
+ * les e-mails sont écrits dans les logs. Sert pour les tests, sur Jenkins et avec mvn spring-boot:run.
  */
 @Component
 @ConditionalOnProperty(name = "app.mail.enabled", havingValue = "false", matchIfMissing = true)
@@ -20,5 +20,12 @@ public class LoggingBookingNotifier implements BookingNotifier {
         log.warn("[envoi d'e-mails désactivé] Réservation {} confirmée pour {} : {} ({}), le {} de {} à {}. Annulation : {}",
                 booking.bookingId(), booking.email(), booking.roomName(), booking.buildingName(),
                 booking.date(), booking.start(), booking.end(), booking.cancelLink());
+    }
+
+    @Override
+    public void sendBookingReminder(BookingReminder reminder) {
+        log.warn("[envoi d'e-mails désactivé] Rappel de la réservation {} pour {} : {} ({}), le {} de {} à {}. Annulation : {}",
+                reminder.bookingId(), reminder.email(), reminder.roomName(), reminder.buildingName(),
+                reminder.date(), reminder.start(), reminder.end(), reminder.cancelLink());
     }
 }

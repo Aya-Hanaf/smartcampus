@@ -31,19 +31,28 @@ public class User {
     private int failedLogins = 0;
 
     private LocalDateTime lockedUntil;
-        /**
+
+    /**
      * SC-31 : version des jetons. Augmentée à chaque réinitialisation du mot de passe :
      * les jetons portant une ancienne version sont refusés (sessions ouvertes invalidées).
      * Nullable pour s'ajouter sans problème aux tables existantes (null = 0).
      */
     @Column(name = "token_version")
     private Integer tokenVersion;
-        /**
+
+    /**
      * SC-30 : adresse e-mail confirmée par le lien reçu à l'inscription.
      * null = compte créé avant SC-30 ou par l'administrateur : considéré comme confirmé.
      */
     @Column(name = "email_verified")
     private Boolean emailVerified;
+
+    /**
+     * SC-46 : rappels une heure avant les réservations.
+     * Nullable pour s'ajouter sans problème aux tables existantes (null = activés).
+     */
+    @Column(name = "booking_reminders_enabled")
+    private Boolean bookingRemindersEnabled;
 
     protected User() {
         // requis par JPA
@@ -83,7 +92,8 @@ public class User {
 
     public LocalDateTime getLockedUntil() { return lockedUntil; }
     public void setLockedUntil(LocalDateTime lockedUntil) { this.lockedUntil = lockedUntil; }
-        public int getTokenVersion() {
+
+    public int getTokenVersion() {
         return tokenVersion == null ? 0 : tokenVersion;
     }
 
@@ -91,11 +101,21 @@ public class User {
     public void invalidateTokens() {
         this.tokenVersion = getTokenVersion() + 1;
     }
-        public boolean isEmailVerified() {
+
+    public boolean isEmailVerified() {
         return emailVerified == null || emailVerified;
     }
 
     public void setEmailVerified(boolean emailVerified) {
         this.emailVerified = emailVerified;
+    }
+
+    /** SC-46 */
+    public boolean isBookingRemindersEnabled() {
+        return bookingRemindersEnabled == null || bookingRemindersEnabled;
+    }
+
+    public void setBookingRemindersEnabled(boolean bookingRemindersEnabled) {
+        this.bookingRemindersEnabled = bookingRemindersEnabled;
     }
 }
