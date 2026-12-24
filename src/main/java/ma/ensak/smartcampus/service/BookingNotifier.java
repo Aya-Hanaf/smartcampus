@@ -8,4 +8,7 @@ public interface BookingNotifier {
 
     /** SC-46 : rappel une heure avant le début. Lève une exception si l'envoi échoue : retenté au passage suivant. */
     void sendBookingReminder(BookingReminder reminder);
+
+    /** SC-47 : réservation annulée ou refusée par l'administration. Lève une exception si l'envoi échoue. */
+    void sendAdminCancellation(AdminCancellationNotice notice);
 }
