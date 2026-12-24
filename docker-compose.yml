@@ -54,5 +54,35 @@ services:
     ports:
       - "${API_PORT:-8090}:8090"
 
+  # SC-68 : collecte des métriques de l'API (http://localhost:9090)
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: smartcampus-prometheus
+    restart: unless-stopped
+    depends_on:
+      - api
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  # SC-68 : tableaux de bord (http://localhost:3000, utilisateur admin)
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: smartcampus-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?définir GRAFANA_ADMIN_PASSWORD dans .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   pgdata:
+  grafanadata:

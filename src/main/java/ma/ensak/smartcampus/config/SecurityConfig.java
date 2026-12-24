@@ -49,6 +49,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 path.matcher("/api/health"),                 // utilisé par Jenkins, Docker, K8s
+                                path.matcher("/actuator/health/**"),         // SC-68
+                                path.matcher("/actuator/prometheus"),        // SC-68 : lu par Prometheus
                                 path.matcher("/api/auth/login"),
                                 path.matcher("/api/auth/register"),          // SC-30
                                 path.matcher("/api/auth/forgot-password"),   // SC-31

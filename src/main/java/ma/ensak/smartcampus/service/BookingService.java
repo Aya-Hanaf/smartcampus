@@ -2,6 +2,10 @@ package ma.ensak.smartcampus.service;
 
 import ma.ensak.smartcampus.dto.BookingRequest;
 import ma.ensak.smartcampus.dto.BookingResponse;
+import ma.ensak.smartcampus.dto.RecurringBookingRequest;
+import ma.ensak.smartcampus.dto.RecurringBookingResponse;
+import ma.ensak.smartcampus.dto.RecurringOccurrence;
+import ma.ensak.smartcampus.dto.RescheduleRequest;
 import ma.ensak.smartcampus.exception.BookingConflictException;
 import ma.ensak.smartcampus.exception.BookingForbiddenException;
 import ma.ensak.smartcampus.exception.InvalidBookingException;
@@ -9,6 +13,7 @@ import ma.ensak.smartcampus.exception.ResourceNotFoundException;
 import ma.ensak.smartcampus.exception.UserNotFoundException;
 import ma.ensak.smartcampus.model.Booking;
 import ma.ensak.smartcampus.model.BookingStatus;
+import ma.ensak.smartcampus.model.NotificationType;
 import ma.ensak.smartcampus.model.Role;
 import ma.ensak.smartcampus.model.Room;
 import ma.ensak.smartcampus.model.RoomType;
@@ -23,13 +28,20 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static ma.ensak.smartcampus.repository.BookingRepository.ACTIVE_STATUSES;
 
-/** Réservations : créer (SC-16), sans chevauchement (SC-37), lister (SC-38), annuler (SC-17), e-mail (SC-45). */
+/**
+ * Réservations : créer (SC-16), sans chevauchement (SC-37), lister (SC-38), annuler (SC-17), e-mail (SC-45),
+ * déplacer (SC-39), série hebdomadaire (SC-40), confirmer sa présence (SC-62).
+ */
 @Service
 public class BookingService {
 
@@ -37,21 +49,32 @@ public class BookingService {
     static final LocalTime CLOSING = LocalTime.of(19, 0);
     static final int STUDENT_MAX_UPCOMING = 3;
     static final Duration STUDENT_MAX_DURATION = Duration.ofHours(3);
+    /** SC-62 : la présence se confirme de 10 min avant à 15 min après le début. */
+    static final Duration CHECK_IN_OPENS_BEFORE = Duration.ofMinutes(10);
+    static final Duration CHECK_IN_CLOSES_AFTER = Duration.ofMinutes(15);
+    /** SC-40 : nombre maximal de séances dans une série. */
+    static final int MAX_SERIES_WEEKS = 20;
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher eventPublisher;   // SC-45
     private final String frontendUrl;                         // SC-45
+    private final NotificationService notificationService;    // SC-40
+    private final LocalDate semesterEnd;                      // SC-40
     private final Clock clock;
 
     public BookingService(BookingRepository bookingRepository,
                           UserRepository userRepository,
                           ApplicationEventPublisher eventPublisher,
-                          @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
+                          @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
+                          NotificationService notificationService,
+                          @Value("${app.semester-end:2027-06-30}") LocalDate semesterEnd) {
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
         this.frontendUrl = frontendUrl;
+        this.notificationService = notificationService;
+        this.semesterEnd = semesterEnd;
         this.clock = Clock.systemDefaultZone();
     }
 
@@ -67,7 +90,7 @@ public class BookingService {
         Room room = bookingRepository.findRoomForUpdate(request.roomId())
                 .orElseThrow(() -> new ResourceNotFoundException("Salle introuvable."));
 
-        BookingStatus status = checkRoleRules(user, room, start, end);
+        BookingStatus status = checkRoleRules(user, room, start, end, true);
 
         if (bookingRepository.existsOverlap(room.getId(), start, end, ACTIVE_STATUSES)) {
             throw new BookingConflictException();
@@ -113,10 +136,179 @@ public class BookingService {
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new InvalidBookingException("Cette réservation est déjà annulée.");
         }
+        if (booking.getStatus() == BookingStatus.RELEASED) {
+            throw new InvalidBookingException("Cette réservation a déjà été libérée.");
+        }
         if (!booking.getStartTime().isAfter(LocalDateTime.now(clock))) {
             throw new InvalidBookingException("Une réservation déjà commencée ne peut plus être annulée.");
         }
         booking.setStatus(BookingStatus.CANCELLED);
+    }
+
+    // ---------------------------------------------------------------- SC-39 : déplacer une réservation
+
+    /**
+     * Le nouveau créneau est vérifié comme une nouvelle réservation. S'il est pris, une exception est levée
+     * avant toute modification : l'ancienne réservation reste telle quelle.
+     */
+    @Transactional
+    public BookingResponse reschedule(String email, Long bookingId, RescheduleRequest request) {
+        User user = currentUser(email);
+        Booking booking = ownBooking(user, bookingId, "Vous ne pouvez modifier que vos propres réservations.");
+        if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.PENDING) {
+            throw new InvalidBookingException("Seule une réservation en cours de validité peut être modifiée.");
+        }
+        if (!booking.getStartTime().isAfter(LocalDateTime.now(clock))) {
+            throw new InvalidBookingException("Une réservation déjà commencée ne peut plus être modifiée.");
+        }
+
+        LocalDateTime start = request.start();
+        LocalDateTime end = request.end();
+        checkSlot(start, end);
+        Room room = lockRoom(booking.getRoom().getId());
+        BookingStatus status = checkRoleRules(user, room, start, end, false);
+
+        if (bookingRepository.existsOverlapExcluding(room.getId(), start, end, ACTIVE_STATUSES, booking.getId())) {
+            throw new BookingConflictException();
+        }
+        booking.reschedule(start, end, status);
+        return BookingResponse.from(booking);
+    }
+
+    // ---------------------------------------------------------------- SC-40 : réservation hebdomadaire
+
+    /** Liste chaque semaine de la série, libre ou en conflit, sans rien enregistrer. */
+    @Transactional
+    public List<RecurringOccurrence> previewSeries(String email, RecurringBookingRequest request) {
+        User user = currentUser(email);
+        Room room = lockRoom(request.roomId());
+        checkSeriesRules(user, room, request);
+        return occurrences(room, request);
+    }
+
+    /** Crée les semaines libres et ignore celles en conflit (elles sont renvoyées dans "skipped"). */
+    @Transactional
+    public RecurringBookingResponse createSeries(String email, RecurringBookingRequest request) {
+        User user = currentUser(email);
+        Room room = lockRoom(request.roomId());
+        checkSeriesRules(user, room, request);
+
+        BookingStatus status = checkRoleRules(user, room,
+                request.firstDate().atTime(request.startTime()), request.firstDate().atTime(request.endTime()), false);
+        String seriesId = UUID.randomUUID().toString();
+        List<BookingResponse> created = new ArrayList<>();
+        List<RecurringOccurrence> skipped = new ArrayList<>();
+
+        for (RecurringOccurrence occurrence : occurrences(room, request)) {
+            if (!occurrence.available()) {
+                skipped.add(occurrence);
+                continue;
+            }
+            Booking booking = new Booking(user, room,
+                    occurrence.date().atTime(request.startTime()), occurrence.date().atTime(request.endTime()), status);
+            booking.setSeriesId(seriesId);
+            created.add(BookingResponse.from(bookingRepository.save(booking)));
+        }
+        if (created.isEmpty()) {
+            throw new BookingConflictException();
+        }
+        notificationService.notify(user.getEmail(), NotificationType.BOOKING_SERIES_CREATED,
+                "Série de réservations créée",
+                "%s (%s) : %d séance(s) réservée(s), %d semaine(s) ignorée(s) car déjà prises.".formatted(
+                        room.getName(), room.getBuilding().getName(), created.size(), skipped.size()),
+                created.get(0).id());
+        return new RecurringBookingResponse(seriesId, created, skipped);
+    }
+
+    /** Annule toutes les séances à venir d'une série (une séance seule s'annule avec cancel). */
+    @Transactional
+    public int cancelSeries(String email, String seriesId) {
+        User user = currentUser(email);
+        List<Booking> series = bookingRepository.findBySeriesIdAndUserId(seriesId, user.getId());
+        if (series.isEmpty()) {
+            throw new ResourceNotFoundException("Série introuvable.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        int cancelled = 0;
+        for (Booking booking : series) {
+            boolean active = booking.getStatus() == BookingStatus.CONFIRMED || booking.getStatus() == BookingStatus.PENDING;
+            if (active && booking.getStartTime().isAfter(now)) {
+                booking.setStatus(BookingStatus.CANCELLED);
+                cancelled++;
+            }
+        }
+        return cancelled;
+    }
+
+    private void checkSeriesRules(User user, Room room, RecurringBookingRequest request) {
+        if (user.getRole() == Role.STUDENT) {
+            throw new BookingForbiddenException("Les réservations récurrentes sont réservées aux enseignants.");
+        }
+        if (request.untilDate().isBefore(request.firstDate())) {
+            throw new InvalidBookingException("La date de fin doit être après la date de début.");
+        }
+        if (request.untilDate().isAfter(semesterEnd)) {
+            throw new InvalidBookingException("La série ne peut pas dépasser la fin du semestre (" + semesterEnd + ").");
+        }
+        // le créneau de la première semaine est vérifié comme une réservation simple (horaires, dimanche, passé)
+        checkSlot(request.firstDate().atTime(request.startTime()), request.firstDate().atTime(request.endTime()));
+        long weeks = ChronoUnit.WEEKS.between(request.firstDate(), request.untilDate()) + 1;
+        if (weeks > MAX_SERIES_WEEKS) {
+            throw new InvalidBookingException("Une série compte au plus " + MAX_SERIES_WEEKS + " semaines.");
+        }
+    }
+
+    /** Une date par semaine, même jour que firstDate, avec sa disponibilité. */
+    private List<RecurringOccurrence> occurrences(Room room, RecurringBookingRequest request) {
+        List<RecurringOccurrence> result = new ArrayList<>();
+        for (LocalDate date = request.firstDate(); !date.isAfter(request.untilDate()); date = date.plusWeeks(1)) {
+            LocalDateTime start = date.atTime(request.startTime());
+            LocalDateTime end = date.atTime(request.endTime());
+            if (bookingRepository.existsOverlap(room.getId(), start, end, ACTIVE_STATUSES)) {
+                result.add(RecurringOccurrence.blocked(date, "Salle déjà réservée sur ce créneau"));
+            } else {
+                result.add(RecurringOccurrence.free(date));
+            }
+        }
+        return result;
+    }
+
+    // ---------------------------------------------------------------- SC-62 : confirmer sa présence
+
+    @Transactional
+    public BookingResponse checkIn(String email, Long bookingId) {
+        User user = currentUser(email);
+        Booking booking = ownBooking(user, bookingId, "Vous ne pouvez confirmer que vos propres réservations.");
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new InvalidBookingException("Seule une réservation confirmée peut être validée sur place.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDateTime opens = booking.getStartTime().minus(CHECK_IN_OPENS_BEFORE);
+        LocalDateTime closes = booking.getStartTime().plus(CHECK_IN_CLOSES_AFTER);
+        if (now.isBefore(opens) || now.isAfter(closes)) {
+            throw new InvalidBookingException(
+                    "La présence se confirme entre 10 minutes avant et 15 minutes après le début du créneau.");
+        }
+        if (booking.getCheckedInAt() == null) {
+            booking.setCheckedInAt(now);
+        }
+        return BookingResponse.from(booking);
+    }
+
+    // ---------------------------------------------------------------- outils communs
+
+    private Booking ownBooking(User user, Long bookingId, String forbiddenMessage) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
+        if (!booking.getUser().getId().equals(user.getId())) {
+            throw new BookingForbiddenException(forbiddenMessage);
+        }
+        return booking;
+    }
+
+    private Room lockRoom(Long roomId) {
+        return bookingRepository.findRoomForUpdate(roomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Salle introuvable."));
     }
 
     /** Règle 4 : créneau dans le futur, le même jour, entre 8 h et 19 h, du lundi au samedi. */
@@ -139,7 +331,8 @@ public class BookingService {
     }
 
     /** Règles 2 et 5 selon le rôle ; renvoie le statut de départ de la réservation. */
-    private BookingStatus checkRoleRules(User user, Room room, LocalDateTime start, LocalDateTime end) {
+    private BookingStatus checkRoleRules(User user, Room room, LocalDateTime start, LocalDateTime end,
+                                         boolean countQuota) {
         if (user.getRole() == Role.STUDENT) {
             if (room.getType() != RoomType.WORK) {
                 throw new BookingForbiddenException("Les étudiants peuvent réserver uniquement les salles de travail.");
@@ -147,7 +340,10 @@ public class BookingService {
             if (Duration.between(start, end).compareTo(STUDENT_MAX_DURATION) > 0) {
                 throw new InvalidBookingException("Un étudiant peut réserver au plus 3 heures d'affilée.");
             }
-            long upcoming = bookingRepository.countUpcoming(user.getId(), LocalDateTime.now(clock), ACTIVE_STATUSES);
+            // countQuota = false quand on déplace une réservation : leur nombre ne change pas (SC-39)
+            long upcoming = countQuota
+                    ? bookingRepository.countUpcoming(user.getId(), LocalDateTime.now(clock), ACTIVE_STATUSES)
+                    : 0;
             if (upcoming >= STUDENT_MAX_UPCOMING) {
                 throw new InvalidBookingException("Vous avez déjà 3 réservations à venir : annulez-en une pour réserver.");
             }

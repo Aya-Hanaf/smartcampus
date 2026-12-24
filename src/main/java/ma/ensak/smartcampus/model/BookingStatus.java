@@ -7,5 +7,7 @@ public enum BookingStatus {
     /** Réservation acceptée : la salle est bloquée sur ce créneau. */
     CONFIRMED,
     /** Annulée par son auteur (SC-17) : le créneau est de nouveau libre. */
-    CANCELLED
+    CANCELLED,
+    /** SC-62 : présence non confirmée 15 min après le début : la salle est libérée pour les autres. */
+    RELEASED
 }

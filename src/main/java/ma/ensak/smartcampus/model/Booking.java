@@ -38,6 +38,14 @@ public class Booking {
     @Column(name = "reminder_sent_at")
     private LocalDateTime reminderSentAt;
 
+    /** SC-62 : date à laquelle l'auteur a confirmé sa présence ; null tant qu'il ne l'a pas fait. */
+    @Column(name = "checked_in_at")
+    private LocalDateTime checkedInAt;
+
+    /** SC-40 : identifiant commun aux séances d'une réservation récurrente ; null pour une réservation simple. */
+    @Column(name = "series_id", length = 36)
+    private String seriesId;
+
     protected Booking() {
         // requis par JPA
     }
@@ -61,4 +69,17 @@ public class Booking {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getReminderSentAt() { return reminderSentAt; }
     public void setReminderSentAt(LocalDateTime reminderSentAt) { this.reminderSentAt = reminderSentAt; }
+    public LocalDateTime getCheckedInAt() { return checkedInAt; }
+    public void setCheckedInAt(LocalDateTime checkedInAt) { this.checkedInAt = checkedInAt; }
+    public String getSeriesId() { return seriesId; }
+    public void setSeriesId(String seriesId) { this.seriesId = seriesId; }
+
+    /** SC-39 : déplace la réservation ; le rappel et la présence repartent de zéro pour le nouveau créneau. */
+    public void reschedule(LocalDateTime newStart, LocalDateTime newEnd, BookingStatus newStatus) {
+        this.startTime = newStart;
+        this.endTime = newEnd;
+        this.status = newStatus;
+        this.reminderSentAt = null;
+        this.checkedInAt = null;
+    }
 }
