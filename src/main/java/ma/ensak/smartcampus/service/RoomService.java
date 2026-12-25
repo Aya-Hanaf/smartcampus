@@ -58,6 +58,13 @@ public class RoomService {
                     .collect(Collectors.toList());
         }
 
+        if (filter.minCapacity() != null) {
+            int minCapacity = filter.minCapacity();
+            rooms = rooms.stream()
+                    .filter(room -> room.getCapacity() >= minCapacity)
+                    .toList();
+        }
+
         if (filter.type() != null) {
             RoomType type = filter.type();
             rooms = rooms.stream()

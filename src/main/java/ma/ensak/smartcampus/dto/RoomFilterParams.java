@@ -11,6 +11,7 @@ import java.util.List;
  */
 public record RoomFilterParams(
         Integer capacity,
+        Integer minCapacity,
         RoomType type,
         Long buildingId,
         List<String> equipment,

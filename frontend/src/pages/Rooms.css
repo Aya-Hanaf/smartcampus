@@ -20,6 +20,12 @@
     text-align: left;
 }
 
+.rooms-page .room-equipment-filter {
+    display: flex;
+    align-items: center;
+    align-self: center;
+}
+
 .rooms-page input,
 .rooms-page button {
     font: inherit;
