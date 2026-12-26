@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { changeUserRole, getUsers, type AdminUser } from "../../api/admin";
+import { changeUserRole, changeUserStatus, getUsers, type AdminUser } from "../../api/admin";
 import { getUser, type Role } from "../../api/auth";
 import { apiErrorMessage } from "../../api/errors";
 import ApiState from "../../components/ApiState";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useApiData } from "../../components/useApiData";
 
 const ROLES: { value: Role; label: string }[] = [
@@ -41,6 +42,23 @@ export default function AdminUsers() {
 function UserCard({ user, onChanged }: { user: AdminUser; onChanged: () => Promise<void> }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState(false);
+    const isOwnAccount = user.email.toLowerCase() === getUser()?.email.toLowerCase();
+    const action = user.active ? "Désactiver" : "Réactiver";
+
+    async function confirmStatusChange() {
+        setBusy(true);
+        setError(null);
+        try {
+            await changeUserStatus(user.id, !user.active);
+            setConfirming(false);
+            await onChanged();
+        } catch (err) {
+            setError(apiErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
 
     async function setRole(role: Role) {
         if (role === user.role) return;
@@ -61,8 +79,9 @@ function UserCard({ user, onChanged }: { user: AdminUser; onChanged: () => Promi
             <div>
                 <h2 className="subheading">{user.fullName}</h2>
                 <p className="muted">{user.email}</p>
+                <p className="muted">Compte : {user.active ? "Actif" : "Désactivé"}</p>
             </div>
-            {user.email === getUser()?.email ? (
+            {isOwnAccount ? (
                 <p className="muted">Votre compte. Vous ne pouvez pas changer votre propre rôle.</p>
             ) : (
                 <div className="role-picker" role="group" aria-label={`Rôle de ${user.fullName}`}>
@@ -71,7 +90,24 @@ function UserCard({ user, onChanged }: { user: AdminUser; onChanged: () => Promi
                     ))}
                 </div>
             )}
-            {error && <p className="alert alert-error" role="alert">{error}</p>}
+            {!isOwnAccount && (
+                <button type="button" className={user.active ? "btn btn-danger" : "btn btn-line"}
+                        disabled={busy} onClick={() => { setError(null); setConfirming(true); }}>
+                    {action}
+                </button>
+            )}
+            {!confirming && error && <p className="alert alert-error" role="alert">{error}</p>}
+            {confirming && (
+                <ConfirmDialog title={`${action} le compte de ${user.fullName} ?`}
+                               confirmLabel={action} cancelLabel="Fermer"
+                               tone={user.active ? "danger" : "primary"}
+                               busy={busy} error={error} onConfirm={confirmStatusChange}
+                               onClose={() => { setConfirming(false); setError(null); }}>
+                    <p>{user.active
+                        ? "Le compte ne pourra plus se connecter et ses sessions seront invalidées."
+                        : "Le compte pourra se reconnecter. Les anciennes sessions resteront invalides."}</p>
+                </ConfirmDialog>
+            )}
         </article>
     );
 }
