@@ -1,6 +1,6 @@
 import api from "./axios";
 
-export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "RELEASED";
+export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "RELEASED" | "REFUSED";
 
 export interface Booking {
     id: number;
