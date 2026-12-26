@@ -134,7 +134,7 @@ export default function Weekly() {
                     {created ? (
                         <div className="stack">
                             <p className="alert alert-success">{created}</p>
-                            <Link to="/rooms" className="btn">Retour aux salles</Link>
+                            <Link to="/bookings" className="btn">Voir mes réservations</Link>
                         </div>
                     ) : preview ? (
                         <>
