@@ -2,10 +2,14 @@ package ma.ensak.smartcampus.controller;
 
 import ma.ensak.smartcampus.dto.RoomFilterParams;
 import ma.ensak.smartcampus.dto.RoomResponseDto;
+import ma.ensak.smartcampus.dto.RoomScheduleResponse;
 import ma.ensak.smartcampus.exception.InvalidRequestException;
 import ma.ensak.smartcampus.model.RoomType;
+import ma.ensak.smartcampus.service.RoomScheduleService;
 import ma.ensak.smartcampus.service.RoomService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.List;
@@ -21,6 +26,7 @@ import java.util.List;
  * API REST des salles.
  * GET /api/rooms : recherche des salles avec filtres optionnels.
  * GET /api/rooms/{id} : fiche détaillée d'une salle.
+ * GET /api/rooms/{id}/schedule : occupation de la semaine contenant la date weekStart (facultative).
  *
  * <p>Exemples de requêtes :</p>
  * <pre>
@@ -38,14 +44,30 @@ import java.util.List;
 public class RoomController {
 
     private final RoomService roomService;
+    private final RoomScheduleService roomScheduleService;
 
-    public RoomController(RoomService roomService) {
+    public RoomController(RoomService roomService, RoomScheduleService roomScheduleService) {
         this.roomService = roomService;
+        this.roomScheduleService = roomScheduleService;
     }
 
     @GetMapping("/{id}")
     public RoomResponseDto getRoom(@PathVariable Long id) {
         return roomService.findById(id);
+    }
+
+    @GetMapping("/{id}/schedule")
+    public RoomScheduleResponse getRoomSchedule(
+            @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekStart,
+            Authentication authentication
+    ) {
+        if (weekStart != null && (weekStart.getYear() < 1 || weekStart.getYear() > 9999)) {
+            throw new InvalidRequestException("La date du planning doit être au format AAAA-MM-JJ.");
+        }
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        return roomScheduleService.getWeek(id, weekStart, isAdmin);
     }
 
     @GetMapping

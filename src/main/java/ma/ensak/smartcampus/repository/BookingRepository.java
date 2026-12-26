@@ -58,8 +58,22 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
               and b.endTime > :start
             """)
     List<Long> findBookedRoomIds(@Param("start") LocalDateTime start,
-                                 @Param("end") LocalDateTime end,
-                                 @Param("statuses") Collection<BookingStatus> statuses);
+                                  @Param("end") LocalDateTime end,
+                                  @Param("statuses") Collection<BookingStatus> statuses);
+
+    @Query("""
+            select b from Booking b
+            join fetch b.user
+            where b.room.id = :roomId
+              and b.status in :statuses
+              and b.startTime < :end
+              and b.endTime > :start
+            order by b.startTime, b.id
+            """)
+    List<Booking> findRoomBookingsOverlapping(@Param("roomId") Long roomId,
+                                              @Param("start") LocalDateTime start,
+                                              @Param("end") LocalDateTime end,
+                                              @Param("statuses") Collection<BookingStatus> statuses);
 
     /** SC-38 : mes réservations, avec la salle et le bâtiment chargés en une requête. */
     @Query("""
