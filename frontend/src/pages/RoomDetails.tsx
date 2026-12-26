@@ -3,6 +3,9 @@ import { Link, useParams } from "react-router-dom";
 import { apiErrorMessage } from "../api/errors";
 import { floorText, getRoom, ROOM_TYPE_LABELS, type Room } from "../api/rooms";
 import BookingPanel from "../components/BookingPanel";
+import FavoriteButton from "../components/FavoriteButton";
+import ReportProblem from "../components/ReportProblem";
+import { useFavorites } from "../components/useFavorites";
 import RoomWeeklySchedule from "../components/RoomWeeklySchedule";
 import { HOURS, useAvailability } from "../components/useAvailability";
 import { dateValue, nextOpenDay } from "../utils/dates";
@@ -55,6 +58,7 @@ function RoomInformation({ room }: { room: Room }) {
     const { freeRooms, loading, closed, error, refresh } = useAvailability(date);
     // le planning est relu après chaque réservation
     const [scheduleVersion, setScheduleVersion] = useState(0);
+    const favorites = useFavorites();
 
     return (
         <>
@@ -68,6 +72,11 @@ function RoomInformation({ room }: { room: Room }) {
                         <div><dt>Type</dt><dd>{ROOM_TYPE_LABELS[room.type]}</dd></div>
                         <div><dt>Équipement</dt><dd>{room.equipment.map((item) => item.name).join(", ") || "Aucun"}</dd></div>
                     </dl>
+                    <div className="row room-tools">
+                        <FavoriteButton name={room.name} active={favorites.has(room.id)} onToggle={() => favorites.toggle(room.id)} withText />
+                        <ReportProblem room={room} />
+                    </div>
+                    {favorites.error && <p className="alert alert-error" role="alert" style={{ marginTop: 16 }}>{favorites.error}</p>}
                 </div>
                 <section className="card stack" aria-label="Réserver cette salle">
                     <h2 className="heading">Réserver</h2>

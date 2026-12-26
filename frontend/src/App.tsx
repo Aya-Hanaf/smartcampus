@@ -7,6 +7,7 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AdminRequests from "./pages/admin/AdminRequests";
 import AdminRoomForm from "./pages/admin/AdminRoomForm";
 import AdminRooms from "./pages/admin/AdminRooms";
+import AdminSecurity from "./pages/admin/AdminSecurity";
 import AdminUsers from "./pages/admin/AdminUsers";
 import EditBooking from "./pages/EditBooking";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -51,6 +52,7 @@ export default function App() {
                             <Route path="rooms/:roomId" element={<AdminRoomForm />} />
                             <Route path="users" element={<AdminUsers />} />
                             <Route path="requests" element={<AdminRequests />} />
+                            <Route path="security" element={<AdminSecurity />} />
                         </Route>
                     </Route>
                 </Route>
