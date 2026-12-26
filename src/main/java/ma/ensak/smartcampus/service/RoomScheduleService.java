@@ -4,7 +4,6 @@ import ma.ensak.smartcampus.dto.RoomScheduleResponse;
 import ma.ensak.smartcampus.dto.RoomScheduleResponse.Day;
 import ma.ensak.smartcampus.dto.RoomScheduleResponse.Slot;
 import ma.ensak.smartcampus.exception.ResourceNotFoundException;
-import ma.ensak.smartcampus.model.Booking;
 import ma.ensak.smartcampus.repository.BookingRepository;
 import ma.ensak.smartcampus.repository.RoomRepository;
 import org.springframework.stereotype.Service;
@@ -16,6 +15,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import static ma.ensak.smartcampus.service.BookingService.CLOSING;
@@ -27,10 +27,13 @@ public class RoomScheduleService {
 
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
+    private final ClosureAvailability closureAvailability;
 
-    public RoomScheduleService(RoomRepository roomRepository, BookingRepository bookingRepository) {
+    public RoomScheduleService(RoomRepository roomRepository, BookingRepository bookingRepository,
+                               ClosureAvailability closureAvailability) {
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
+        this.closureAvailability = closureAvailability;
     }
 
     @Transactional(readOnly = true)
@@ -42,35 +45,40 @@ public class RoomScheduleService {
         LocalDate selectedDate = date != null ? date : LocalDate.now(CAMPUS_ZONE);
         LocalDate weekStart = selectedDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate weekEnd = weekStart.plusDays(6);
-        List<Booking> bookings = bookingRepository.findRoomBookingsOverlapping(
-                roomId, weekStart.atTime(OPENING), weekEnd.atTime(CLOSING), BookingRepository.ACTIVE_STATUSES);
+        var periods = new ArrayList<BusyPeriod>();
+        bookingRepository.findRoomBookingsOverlapping(
+                roomId, weekStart.atTime(OPENING), weekEnd.atTime(CLOSING), BookingRepository.ACTIVE_STATUSES)
+                .forEach(booking -> periods.add(new BusyPeriod(booking.getStartTime(), booking.getEndTime(),
+                        canSeeBookerNames ? booking.getUser().getFullName() : null)));
+        closureAvailability.forRoom(roomId, weekStart.atTime(OPENING), weekEnd.atTime(CLOSING))
+                .forEach(closure -> periods.add(new BusyPeriod(closure.getStart(), closure.getEnd(), null)));
+        periods.sort(Comparator.comparing(BusyPeriod::start));
 
         List<Day> days = weekStart.datesUntil(weekEnd.plusDays(1))
-                .map(day -> new Day(day, slotsForDay(day, bookings, canSeeBookerNames)))
+                .map(day -> new Day(day, slotsForDay(day, periods)))
                 .toList();
         return new RoomScheduleResponse(weekStart, days);
     }
 
-    private List<Slot> slotsForDay(LocalDate day, List<Booking> bookings, boolean canSeeBookerNames) {
+    private List<Slot> slotsForDay(LocalDate day, List<BusyPeriod> periods) {
         LocalDateTime opening = day.atTime(OPENING);
         LocalDateTime closing = day.atTime(CLOSING);
         LocalDateTime freeFrom = opening;
         List<Slot> slots = new ArrayList<>();
 
-        for (Booking booking : bookings) {
-            if (!booking.getStartTime().isBefore(closing)) {
+        for (BusyPeriod period : periods) {
+            if (!period.start().isBefore(closing)) {
                 break;
             }
-            if (!booking.getEndTime().isAfter(opening)) {
+            if (!period.end().isAfter(freeFrom)) {
                 continue;
             }
-            LocalDateTime start = booking.getStartTime().isBefore(opening) ? opening : booking.getStartTime();
-            LocalDateTime end = booking.getEndTime().isAfter(closing) ? closing : booking.getEndTime();
+            LocalDateTime start = period.start().isBefore(freeFrom) ? freeFrom : period.start();
+            LocalDateTime end = period.end().isAfter(closing) ? closing : period.end();
             if (start.isAfter(freeFrom)) {
                 slots.add(new Slot(freeFrom.toLocalTime(), start.toLocalTime(), false, null));
             }
-            String bookedBy = canSeeBookerNames ? booking.getUser().getFullName() : null;
-            slots.add(new Slot(start.toLocalTime(), end.toLocalTime(), true, bookedBy));
+            slots.add(new Slot(start.toLocalTime(), end.toLocalTime(), true, period.bookedBy()));
             if (end.isAfter(freeFrom)) {
                 freeFrom = end;
             }
@@ -80,4 +88,6 @@ public class RoomScheduleService {
         }
         return slots;
     }
+
+    private record BusyPeriod(LocalDateTime start, LocalDateTime end, String bookedBy) {}
 }

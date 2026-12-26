@@ -23,19 +23,25 @@ public class AlternativeRoomFinder {
 
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
+    private final ClosureAvailability closureAvailability;
 
-    public AlternativeRoomFinder(RoomRepository roomRepository, BookingRepository bookingRepository) {
+    public AlternativeRoomFinder(RoomRepository roomRepository, BookingRepository bookingRepository,
+                                 ClosureAvailability closureAvailability) {
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
+        this.closureAvailability = closureAvailability;
     }
 
     @Transactional(readOnly = true)
     public List<AlternativeRoom> findAlternatives(Room original, LocalDateTime start, LocalDateTime end, int limit) {
+        var closed = closureAvailability.closedRooms(start, end);
+        if (closed.campusClosed()) return List.of();
         Set<Long> busyRoomIds = new HashSet<>(
                 bookingRepository.findBookedRoomIds(start, end, BookingRepository.ACTIVE_STATUSES));
         Long originalBuildingId = original.getBuilding().getId();
 
         return roomRepository.findByTypeAndActiveTrue(original.getType()).stream()
+                .filter(room -> !closed.contains(room.getId()))
                 .filter(room -> !room.getId().equals(original.getId()))
                 .filter(room -> room.getCapacity() >= original.getCapacity())
                 .filter(room -> !busyRoomIds.contains(room.getId()))

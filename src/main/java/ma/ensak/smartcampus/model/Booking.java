@@ -1,10 +1,12 @@
 package ma.ensak.smartcampus.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 import java.time.LocalDateTime;
 
 /** Réservation d'une salle par un utilisateur sur un créneau (SC-16). */
 @Entity
+@DynamicUpdate
 @Table(name = "bookings", indexes = @Index(name = "idx_booking_room_time", columnList = "room_id, start_time, end_time"))
 public class Booking {
 
