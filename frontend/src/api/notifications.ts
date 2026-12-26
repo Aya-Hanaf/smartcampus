@@ -5,7 +5,9 @@ export type NotificationType =
     | "BOOKING_CONFIRMED"
     | "BOOKING_REMINDER"
     | "BOOKING_CANCELLED_BY_ADMIN"
-    | "BOOKING_REFUSED_BY_ADMIN";
+    | "BOOKING_REFUSED_BY_ADMIN"
+    | "BOOKING_RELEASED"
+    | "BOOKING_SERIES_CREATED";
 
 export type AppNotification = {
     id: number;

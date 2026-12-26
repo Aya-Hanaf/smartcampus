@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { forgotPassword } from "../api/auth";
 import { apiErrorMessage } from "../api/errors";
 import EmailInput from "../components/EmailInput";
-import "./Login.css";
+import AuthLayout from "../components/AuthLayout";
 
 /** SC-31 : demander un lien de réinitialisation du mot de passe. */
 export default function ForgotPassword() {
@@ -33,31 +33,27 @@ export default function ForgotPassword() {
     }
 
     return (
-        <div className="login-page">
-            <form className="login-card" onSubmit={handleSubmit} noValidate>
-                <h1>Mot de passe oublié</h1>
-                <p className="login-subtitle">Recevez un lien pour choisir un nouveau mot de passe</p>
-
+        <AuthLayout title="Un oubli, ça arrive"
+                    lead="Indiquez votre e-mail de l’école. Vous recevrez un lien pour choisir un nouveau mot de passe.">
+            <form className="auth-card" onSubmit={handleSubmit} noValidate>
+                <h2 className="heading">Mot de passe oublié</h2>
                 {sent ? (
                     // même message que le compte existe ou non : on ne révèle pas quels e-mails sont inscrits
-                    <div className="login-success" role="status">
-                        Si un compte existe pour cette adresse, un e-mail avec un lien de réinitialisation
-                        vient d’être envoyé. Pensez à vérifier vos courriers indésirables.
-                    </div>
+                    <p className="alert alert-success" role="status">
+                        Si un compte existe pour cette adresse, un e-mail vient d’être envoyé.
+                        Pensez à vérifier vos courriers indésirables.
+                    </p>
                 ) : (
                     <>
-                        {error && <div className="login-error" role="alert">{error}</div>}
                         <EmailInput value={email} onChange={setEmail} disabled={loading} />
-                        <button type="submit" className="login-button" disabled={loading}>
+                        <button type="submit" className="btn btn-wide" disabled={loading}>
                             {loading ? "Envoi…" : "Envoyer le lien"}
                         </button>
+                        {error && <p className="alert alert-error" role="alert">{error}</p>}
                     </>
                 )}
-
-                <p className="login-footer">
-                    <Link to="/login" className="login-link">← Retour à la connexion</Link>
-                </p>
+                <p className="auth-footer"><Link to="/login">Retour à la connexion</Link></p>
             </form>
-        </div>
+        </AuthLayout>
     );
 }

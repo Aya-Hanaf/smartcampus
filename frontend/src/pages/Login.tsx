@@ -4,25 +4,27 @@ import { isAuthenticated, login, resendConfirmation } from "../api/auth";
 import { apiErrorCode, apiErrorMessage } from "../api/errors";
 import EmailInput from "../components/EmailInput";
 import PasswordInput from "../components/PasswordInput";
-import "./Login.css";
+import AuthLayout from "../components/AuthLayout";
 
 export default function Login() {
     const navigate = useNavigate();
     const location = useLocation();
     // message transmis par les pages Créer un compte / Nouveau mot de passe
-    const stateMessage = (location.state as { message?: string } | null)?.message;
+    const state = location.state as { message?: string; from?: string } | null;
+    // après connexion : la page demandée au départ, sinon la recherche des salles
+    const destination = state?.from ?? "/rooms";
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
-    const [info, setInfo] = useState<string | null>(stateMessage ?? null);
+    const [info, setInfo] = useState<string | null>(state?.message ?? null);
     const [loading, setLoading] = useState(false);
     // SC-30 : e-mail du compte pas encore confirmé, pour proposer de renvoyer le lien
     const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
 
     // Déjà connecté : pas besoin de revoir la page de connexion
     if (isAuthenticated()) {
-        return <Navigate to="/" replace />;
+        return <Navigate to={destination} replace />;
     }
 
     async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -39,7 +41,7 @@ export default function Login() {
         setLoading(true);
         try {
             await login(email.trim(), password);
-            navigate("/", { replace: true });   // critère 1 de SC-9 : accès à l'application
+            navigate(destination, { replace: true });
         } catch (err) {
             if (apiErrorCode(err) === "EMAIL_NOT_VERIFIED") {
                 setUnverifiedEmail(email.trim());
@@ -72,42 +74,36 @@ export default function Login() {
     }
 
     return (
-        <div className="login-page">
-            <form className="login-card" onSubmit={handleSubmit} noValidate>
-                <h1>SmartCampus</h1>
-                <p className="login-subtitle">Connectez-vous avec votre e-mail de l’école</p>
+        <AuthLayout title="Votre salle, réservée en un clic"
+                    lead="Voyez les salles libres du campus, choisissez un créneau et retrouvez toutes vos réservations au même endroit."
+                    action={{ to: "/register", label: "Créer un compte" }}>
+            <form className="auth-card" onSubmit={handleSubmit} noValidate>
+                <h2 className="heading">Se connecter</h2>
+                {info && !error && <p className="alert alert-success" role="status">{info}</p>}
 
-                {info && !error && <div className="login-success" role="status">{info}</div>}
+                <EmailInput value={email} onChange={setEmail} disabled={loading} />
+                <PasswordInput id="password" label="Mot de passe" value={password} onChange={setPassword}
+                               autoComplete="current-password" disabled={loading} />
+                <Link to="/forgot-password" className="auth-forgot">Mot de passe oublié ?</Link>
+
+                <button type="submit" className="btn btn-wide" disabled={loading}>
+                    {loading ? "Connexion…" : "Se connecter"}
+                </button>
                 {error && (
-                    <div className="login-error" role="alert">
+                    <div className="alert alert-error" role="alert">
                         {error}
                         {unverifiedEmail && (
                             <>
                                 {" "}
-                                <button type="button" className="login-link" onClick={handleResend} disabled={loading}>
+                                <button type="button" className="btn-text" onClick={handleResend} disabled={loading}>
                                     Renvoyer l’e-mail de confirmation
                                 </button>
                             </>
                         )}
                     </div>
                 )}
-
-                <EmailInput value={email} onChange={setEmail} disabled={loading} />
-                <PasswordInput id="password" label="Mot de passe" value={password} onChange={setPassword}
-                               autoComplete="current-password" disabled={loading} />
-
-                <div className="login-options">
-                    <Link to="/forgot-password" className="login-link">Mot de passe oublié ?</Link>
-                </div>
-
-                <button type="submit" className="login-button" disabled={loading}>
-                    {loading ? "Connexion…" : "Se connecter"}
-                </button>
-
-                <p className="login-footer">
-                    Pas encore de compte ? <Link to="/register" className="login-link">Créer un compte</Link>
-                </p>
+                <p className="auth-footer">Pas encore de compte ? <Link to="/register">Créer un compte</Link></p>
             </form>
-        </div>
+        </AuthLayout>
     );
 }
