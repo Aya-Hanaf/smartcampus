@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { createRoom, updateRoom } from "../../api/admin";
+import { createRoom, getAdminRooms, getRoomFormOptions, updateRoom, type RoomFormOptions } from "../../api/admin";
 import { apiErrorMessage } from "../../api/errors";
-import { getRooms, ROOM_TYPE_LABELS, type Room, type RoomType } from "../../api/rooms";
+import { ROOM_TYPE_LABELS, type Room, type RoomType } from "../../api/rooms";
 import ApiState from "../../components/ApiState";
 import { useApiData } from "../../components/useApiData";
 import RoomTile from "./RoomTile";
@@ -10,40 +10,41 @@ import RoomTile from "./RoomTile";
 /** Ajouter une salle, ou modifier une salle existante. */
 export default function AdminRoomForm() {
     const { roomId } = useParams<"roomId">();
-    const { result } = useApiData(getRooms);
+    const { result } = useApiData(getAdminRooms);
+    const { result: options } = useApiData(getRoomFormOptions);
     const room = result.status === "ready" ? result.data.find((item) => String(item.id) === roomId) : undefined;
 
     return (
         <>
             <p style={{ marginTop: 28 }}><Link to="/admin/rooms" className="back-link">Toutes les salles</Link></p>
             <ApiState result={result} />
-            {result.status === "ready" && (roomId && !room
+            <ApiState result={options} />
+            {result.status === "ready" && options.status === "ready" && (roomId && !room
                 ? <p className="alert alert-error" role="alert">Salle introuvable.</p>
-                : <RoomForm key={roomId ?? "new"} rooms={result.data} room={room} />)}
+                : <RoomForm key={roomId ?? "new"} options={options.data} room={room} />)}
         </>
     );
 }
 
-function RoomForm({ rooms, room }: { rooms: Room[]; room?: Room }) {
+function RoomForm({ options, room }: { options: RoomFormOptions; room?: Room }) {
     const navigate = useNavigate();
     const [name, setName] = useState(room?.name ?? "");
     const [capacity, setCapacity] = useState(String(room?.capacity ?? 10));
     const [floor, setFloor] = useState(String(room ? room.floor ?? "" : 0));
     const [type, setType] = useState<RoomType>(room?.type ?? "WORK");
-    const [buildingId, setBuildingId] = useState(room?.buildingId ?? rooms[0]?.buildingId ?? 0);
+    const [buildingId, setBuildingId] = useState(room?.buildingId ?? options.buildings[0]?.id ?? 0);
     const [equipmentIds, setEquipmentIds] = useState<number[]>(room?.equipment.map((item) => item.id) ?? []);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // bâtiments et équipements déjà utilisés par les salles existantes
-    const buildings = new Map(rooms.map((item) => [item.buildingId, item.buildingName]));
-    const equipment = new Map(rooms.flatMap((item) => item.equipment.map((e) => [e.id, e.name] as const)));
+    const buildings = new Map(options.buildings.map(({ id, name }) => [id, name] as const));
+    const equipment = new Map(options.equipment.map(({ id, name }) => [id, name] as const));
 
     async function save(event: FormEvent) {
         event.preventDefault();
         setError(null);
-        if (!name.trim() || !(Number(capacity) >= 1)) {
-            setError("Indiquez un nom et au moins une place.");
+        if (!name.trim() || !Number.isInteger(Number(capacity)) || Number(capacity) < 1 || !buildingId) {
+            setError("Indiquez un nom, un bâtiment et un nombre entier de places.");
             return;
         }
         setSaving(true);

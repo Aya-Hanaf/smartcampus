@@ -41,7 +41,7 @@ public class RoomService {
 
     @Transactional(readOnly = true)
     public List<RoomResponseDto> findAllWithFilters(RoomFilterParams filter) {
-        List<Room> rooms = roomRepository.findAll();
+        List<Room> rooms = roomRepository.findByActiveTrue();
 
         if (filter.start() != null) {
             Set<Long> bookedRoomIds = new HashSet<>(bookingRepository.findBookedRoomIds(

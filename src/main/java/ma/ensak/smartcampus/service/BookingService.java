@@ -87,8 +87,7 @@ public class BookingService {
         checkSlot(start, end);
 
         // Verrou sur la salle : deux demandes simultanées sont traitées l'une après l'autre
-        Room room = bookingRepository.findRoomForUpdate(request.roomId())
-                .orElseThrow(() -> new ResourceNotFoundException("Salle introuvable."));
+        Room room = lockActiveRoom(request.roomId());
 
         BookingStatus status = checkRoleRules(user, room, start, end, true);
 
@@ -152,8 +151,13 @@ public class BookingService {
     @Transactional
     public BookingResponse reschedule(String email, Long bookingId, RescheduleRequest request) {
         User user = currentUser(email);
+        // Même ordre que la désactivation : salle, puis réservation.
+        Long roomId = bookingRepository.findRoomIdByBookingId(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
+        Room room = lockRoom(roomId);
         Booking booking = lockOwnBooking(user, bookingId,
                 "Vous ne pouvez modifier que vos propres réservations.");
+        requireActive(room);
         if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.PENDING) {
             throw new InvalidBookingException("Seule une réservation en cours de validité peut être modifiée.");
         }
@@ -164,7 +168,6 @@ public class BookingService {
         LocalDateTime start = request.start();
         LocalDateTime end = request.end();
         checkSlot(start, end);
-        Room room = lockRoom(booking.getRoom().getId());
         BookingStatus status = checkRoleRules(user, room, start, end, false);
 
         if (bookingRepository.existsOverlapExcluding(room.getId(), start, end, ACTIVE_STATUSES, booking.getId())) {
@@ -180,7 +183,7 @@ public class BookingService {
     @Transactional
     public List<RecurringOccurrence> previewSeries(String email, RecurringBookingRequest request) {
         User user = currentUser(email);
-        Room room = lockRoom(request.roomId());
+        Room room = lockActiveRoom(request.roomId());
         checkSeriesRules(user, room, request);
         return occurrences(room, request);
     }
@@ -189,7 +192,7 @@ public class BookingService {
     @Transactional
     public RecurringBookingResponse createSeries(String email, RecurringBookingRequest request) {
         User user = currentUser(email);
-        Room room = lockRoom(request.roomId());
+        Room room = lockActiveRoom(request.roomId());
         checkSeriesRules(user, room, request);
 
         BookingStatus status = checkRoleRules(user, room,
@@ -319,6 +322,18 @@ public class BookingService {
     private Room lockRoom(Long roomId) {
         return bookingRepository.findRoomForUpdate(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Salle introuvable."));
+    }
+
+    private Room lockActiveRoom(Long roomId) {
+        Room room = lockRoom(roomId);
+        requireActive(room);
+        return room;
+    }
+
+    private void requireActive(Room room) {
+        if (!room.isActive()) {
+            throw new InvalidBookingException("Cette salle est désactivée et ne peut plus être réservée.");
+        }
     }
 
     /** Règle 4 : créneau dans le futur, le même jour, entre 8 h et 19 h, du lundi au samedi. */

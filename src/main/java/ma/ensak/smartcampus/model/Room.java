@@ -1,12 +1,14 @@
 package ma.ensak.smartcampus.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "rooms")
+@Table(name = "rooms", uniqueConstraints = @UniqueConstraint(
+        name = "uk_room_building_name", columnNames = {"building_id", "name"}))
 public class Room {
 
     @Id
@@ -20,6 +22,10 @@ public class Room {
     private int capacity;
 
     private Integer floor;
+
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean active = true;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -95,5 +101,13 @@ public class Room {
 
     public List<Equipment> getEquipment() {
         return equipment;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void deactivate() {
+        active = false;
     }
 }
