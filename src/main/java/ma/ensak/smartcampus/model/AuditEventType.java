@@ -4,6 +4,7 @@ package ma.ensak.smartcampus.model;
 public final class AuditEventType {
 
     public static final String LOGIN_FAILED_3_TIMES = "LOGIN_FAILED_3_TIMES";
+    public static final String ACCOUNT_UNLOCKED = "ACCOUNT_UNLOCKED";
 
     /** SC-32 : un administrateur a changé le rôle d'un utilisateur. */
     public static final String ROLE_CHANGED = "ROLE_CHANGED";

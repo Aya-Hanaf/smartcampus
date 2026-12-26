@@ -1,10 +1,13 @@
 import { useCallback, useState } from "react";
-import { getSecurityEvents } from "../../api/admin";
+import { getSecurityEvents, unlockUser, type SecurityEvent } from "../../api/admin";
+import { apiErrorMessage } from "../../api/errors";
 import ApiState from "../../components/ApiState";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useApiData } from "../../components/useApiData";
 
 const LABELS: Record<string, string> = {
     LOGIN_FAILED_3_TIMES: "Compte verrouillé après échecs de connexion",
+    ACCOUNT_UNLOCKED: "Compte déverrouillé",
     ROLE_CHANGED: "Rôle modifié",
     ACCOUNT_CREATED: "Compte créé",
     PASSWORD_RESET: "Mot de passe réinitialisé",
@@ -45,13 +48,35 @@ function SecurityEventList({ page, type, onPageChange }: {
     onPageChange: (page: number) => void;
 }) {
     const fetchPage = useCallback(() => getSecurityEvents(page, type), [page, type]);
-    const { result } = useApiData(fetchPage);
+    const { result, reload } = useApiData(fetchPage);
+    const [target, setTarget] = useState<SecurityEvent | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [info, setInfo] = useState<string | null>(null);
     const events = result.status === "ready" ? result.data.events : [];
     const hasNext = result.status === "ready" && result.data.hasNext;
+
+    async function confirmUnlock() {
+        if (!target || target.userId === null) return;
+        setBusy(true);
+        setError(null);
+        setInfo(null);
+        try {
+            await unlockUser(target.userId);
+            setTarget(null);
+            setInfo("Compte déverrouillé.");
+            await reload();
+        } catch (err) {
+            setError(apiErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
 
     return (
         <>
             <ApiState result={result} />
+            {info && <p className="alert alert-success" role="status">{info}</p>}
             {result.status === "ready" && events.length === 0 && (
                 <div className="card state"><p className="muted">Aucun événement sur cette page.</p></div>
             )}
@@ -70,6 +95,12 @@ function SecurityEventList({ page, type, onPageChange }: {
                                 <p className="muted">{event.details ?? "Aucun message."}</p>
                             </div>
                             <time className="muted" dateTime={event.at}>{formatTimestamp(event.at)}</time>
+                            {event.type === "LOGIN_FAILED_3_TIMES" && event.userLocked && event.userId !== null && (
+                                <button type="button" className="btn btn-line" disabled={busy}
+                                        onClick={() => { setError(null); setInfo(null); setTarget(event); }}>
+                                    Déverrouiller
+                                </button>
+                            )}
                         </article>
                     ))}
                 </section>
@@ -82,6 +113,13 @@ function SecurityEventList({ page, type, onPageChange }: {
                     <button type="button" className="btn btn-line" disabled={!hasNext}
                             onClick={() => onPageChange(page + 1)}>Suivante</button>
                 </nav>
+            )}
+            {target && (
+                <ConfirmDialog title="Déverrouiller ce compte ?" confirmLabel="Déverrouiller" cancelLabel="Retour"
+                               tone="primary" busy={busy} error={error} onConfirm={confirmUnlock}
+                               onClose={() => { setTarget(null); setError(null); }}>
+                    <p>{target.userFullName ?? target.userEmail ?? "Compte non renseigné"}</p>
+                </ConfirmDialog>
             )}
         </>
     );
