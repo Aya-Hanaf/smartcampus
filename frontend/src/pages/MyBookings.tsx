@@ -17,6 +17,7 @@ const PAST_BADGES: Record<Booking["status"], { label: string; color: string }> =
     PENDING: { label: "Sans réponse", color: "" },
     CANCELLED: { label: "Annulée", color: "badge-red" },
     RELEASED: { label: "Libérée", color: "" },
+    REFUSED: { label: "Refusée", color: "badge-red" },
 };
 
 /** SC-38 : mes réservations, à venir et passées. */

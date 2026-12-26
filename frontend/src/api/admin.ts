@@ -1,5 +1,6 @@
 import api from "./axios";
 import type { Role } from "./auth";
+import type { Booking } from "./bookings";
 import type { Room, RoomType } from "./rooms";
 
 export interface AdminUser {
@@ -20,13 +21,13 @@ export interface RoomInput {
 }
 
 export interface AmphitheaterRequest {
-    id: number;
-    roomName: string;
-    buildingName: string;
-    start: string;
-    end: string;
+    booking: Booking;
     requesterName: string;
-    requesterEmail: string;
+}
+
+export interface AmphitheaterRequestPage {
+    bookings: AmphitheaterRequest[];
+    hasNext: boolean;
 }
 
 export interface Occupation {
@@ -85,18 +86,20 @@ export async function deactivateRoom(id: number, expected: AffectedBooking[]): P
     return data;
 }
 
-export async function getAmphitheaterRequests(): Promise<AmphitheaterRequest[]> {
-    const { data } = await api.get<AmphitheaterRequest[]>("/admin/amphitheater-requests");
+export async function getAmphitheaterRequests(page: number): Promise<AmphitheaterRequestPage> {
+    const { data } = await api.get<AmphitheaterRequestPage>("/admin/bookings/pending", { params: { page } });
     return data;
 }
 
-export async function approveRequest(id: number): Promise<void> {
-    await api.patch(`/admin/amphitheater-requests/${id}`, { status: "CONFIRMED" });
-}
-
-/** Le motif est envoyé à l'enseignant par e-mail (SC-47). */
-export async function refuseRequest(id: number, reason: string): Promise<void> {
-    await api.patch(`/admin/amphitheater-requests/${id}`, { status: "CANCELLED", reason });
+export async function decideAmphitheaterRequest(
+    { booking }: AmphitheaterRequest,
+    decision: { decision: "APPROVE" } | { decision: "REFUSE"; reason: string },
+): Promise<void> {
+    await api.patch(`/admin/bookings/${booking.id}/decision`, {
+        ...decision,
+        expectedStart: booking.start,
+        expectedEnd: booking.end,
+    });
 }
 
 export async function getOccupation(): Promise<Occupation> {
