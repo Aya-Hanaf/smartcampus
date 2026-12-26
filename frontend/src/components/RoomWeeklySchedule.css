@@ -1,0 +1,68 @@
+.room-schedule {
+    margin: 2rem auto 0;
+    max-width: 64rem;
+}
+
+.room-schedule-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.room-schedule-navigation span {
+    display: block;
+}
+
+.room-schedule-scroll {
+    overflow-x: auto;
+    padding: 0.25rem;
+}
+
+.room-schedule-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(7rem, 1fr));
+    gap: 0.5rem;
+    min-width: 52rem;
+}
+
+.room-schedule-day {
+    padding: 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+}
+
+.room-schedule-day h3 {
+    margin: 0 0 0.5rem;
+    font-size: inherit;
+    color: var(--text-h);
+}
+
+.room-schedule-day ul {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.room-schedule-day li {
+    display: grid;
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+    color: var(--text-h);
+}
+
+.room-schedule-day .is-free {
+    background: var(--code-bg);
+}
+
+.room-schedule-day .is-occupied {
+    background: var(--accent-bg);
+    border-color: var(--accent-border);
+}
