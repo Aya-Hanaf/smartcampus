@@ -173,3 +173,27 @@ export async function getSecurityEvents(page: number, type: string): Promise<Sec
 export async function unlockUser(id: number): Promise<void> {
     await api.patch(`/admin/users/${id}/unlock`);
 }
+
+/** SC-58 : fermeture exceptionnelle d'une salle, ou de tout le campus si roomId est vide. */
+export interface Closure {
+    id: number;
+    roomId: number | null;
+    start: string;
+    end: string;
+    reason: string;
+}
+
+export async function getClosures(): Promise<Closure[]> {
+    const { data } = await api.get<Closure[]>("/admin/closures");
+    return data;
+}
+
+/** Les réservations touchées sont annulées ; renvoie leur nombre. */
+export async function createClosure(closure: Omit<Closure, "id">): Promise<number> {
+    const { data } = await api.post<{ cancelledBookingIds: number[] }>("/admin/closures", closure);
+    return data.cancelledBookingIds.length;
+}
+
+export async function deleteClosure(id: number): Promise<void> {
+    await api.delete(`/admin/closures/${id}`);
+}
