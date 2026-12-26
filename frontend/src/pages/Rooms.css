@@ -35,3 +35,8 @@
 .favorite:not(.btn) { flex: none; display: grid; place-items: center; width: 46px; height: 46px; margin: -8px -10px 0 -4px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
 .favorite:not(.btn):hover { background: #eef3fa; }
 .favorite.btn { gap: 8px; }
+.room-issues { margin-top: 48px; }
+.issue-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; margin-top: 20px; }
+.issue-tile { padding: 20px; border-radius: 18px; background: #f2f5f9; }
+.issue-tile p { margin-top: 12px; overflow-wrap: anywhere; }
+.issue-tile .small { margin-top: 6px; }

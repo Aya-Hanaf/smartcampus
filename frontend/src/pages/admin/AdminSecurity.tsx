@@ -6,7 +6,7 @@ import ConfirmDialog from "../../components/ConfirmDialog";
 import { useApiData } from "../../components/useApiData";
 
 const LABELS: Record<string, string> = {
-    LOGIN_FAILED_3_TIMES: "Compte verrouillé après échecs de connexion",
+    LOGIN_FAILED_3_TIMES: "Compte verrouillé",
     ACCOUNT_UNLOCKED: "Compte déverrouillé",
     ROLE_CHANGED: "Rôle modifié",
     ACCOUNT_CREATED: "Compte créé",
@@ -25,7 +25,7 @@ export default function AdminSecurity() {
     return (
         <>
             <h1 className="title title-center">Journal de sécurité</h1>
-            <label className="field">
+            <label className="field user-search">
                 Type d’événement
                 <select className="input" value={filter.type}
                         onChange={(event) => setFilter({ page: 0, type: event.target.value })}>
@@ -94,13 +94,15 @@ function SecurityEventList({ page, type, onPageChange }: {
                                 {event.userFullName && event.userEmail && <p className="muted">{event.userEmail}</p>}
                                 <p className="muted">{event.details ?? "Aucun message."}</p>
                             </div>
-                            <time className="muted" dateTime={event.at}>{formatTimestamp(event.at)}</time>
-                            {event.type === "LOGIN_FAILED_3_TIMES" && event.userLocked && event.userId !== null && (
-                                <button type="button" className="btn btn-line" disabled={busy}
-                                        onClick={() => { setError(null); setInfo(null); setTarget(event); }}>
-                                    Déverrouiller
-                                </button>
-                            )}
+                            <div className="row event-foot">
+                                <time className="muted small" dateTime={event.at}>{formatTimestamp(event.at)}</time>
+                                {event.type === "LOGIN_FAILED_3_TIMES" && event.userLocked && event.userId !== null && (
+                                    <button type="button" className="btn btn-line" disabled={busy}
+                                            onClick={() => { setError(null); setInfo(null); setTarget(event); }}>
+                                        Déverrouiller
+                                    </button>
+                                )}
+                            </div>
                         </article>
                     ))}
                 </section>

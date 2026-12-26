@@ -11,7 +11,7 @@ import { useFavorites } from "../components/useFavorites";
 import { useApiData } from "../components/useApiData";
 import RoomWeeklySchedule from "../components/RoomWeeklySchedule";
 import { HOURS, useAvailability } from "../components/useAvailability";
-import { dateValue, nextOpenDay } from "../utils/dates";
+import { dateValue, dayText, nextOpenDay } from "../utils/dates";
 import "./Rooms.css";
 
 type DetailsState =
@@ -100,15 +100,24 @@ function RoomInformation({ room }: { room: Room }) {
                     )}
                 </section>
             </div>
-            <section className="card" aria-label="Problèmes signalés">
-                <h2 className="heading">Problèmes signalés</h2>
-                <ApiState result={issues} />
-                {issues.status === "ready" && (issues.data.length === 0
-                    ? <p>Aucun problème non résolu.</p>
-                    : <ul>{issues.data.map((issue) => (
-                        <li key={issue.id}><strong>{ISSUE_STATUS_LABELS[issue.status]}</strong> — {issue.description}</li>
-                    ))}</ul>)}
-            </section>
+            {/* SC-60 : affiché seulement s'il y a un problème en cours (ou si le chargement a échoué) */}
+            {issues.status === "error" && <ApiState result={issues} />}
+            {issues.status === "ready" && issues.data.length > 0 && (
+                <section className="card room-issues" aria-label="Problèmes signalés">
+                    <h2 className="heading">Problèmes signalés</h2>
+                    <div className="issue-tiles">
+                        {issues.data.map((issue) => (
+                            <article className="issue-tile" key={issue.id}>
+                                <span className={`badge ${issue.status === "IN_PROGRESS" ? "badge-blue" : "badge-orange"}`}>
+                                    {ISSUE_STATUS_LABELS[issue.status]}
+                                </span>
+                                <p>{issue.description}</p>
+                                <p className="muted small">Signalé le {dayText(issue.createdAt).toLowerCase()}</p>
+                            </article>
+                        ))}
+                    </div>
+                </section>
+            )}
             <RoomWeeklySchedule key={scheduleVersion} roomId={room.id} />
         </>
     );
