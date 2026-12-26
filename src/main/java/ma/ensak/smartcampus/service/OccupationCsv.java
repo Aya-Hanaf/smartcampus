@@ -8,6 +8,24 @@ import java.util.Locale;
 public final class OccupationCsv {
     private OccupationCsv() {}
 
+    /** SC-59 : export par salle pour un tableur configuré en français. */
+    public static String writeRoomsForExcel(Report report) {
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("Salle;Bâtiment;Heures réservées;Taux d’occupation (%)\r\n");
+        for (var room : report.rooms()) {
+            var rate = room.rate();
+            csv.append(text(room.roomName())).append(';')
+                    .append(text(room.buildingName())).append(';')
+                    .append(String.format(Locale.FRANCE, "%.2f", rate.bookedMinutes() / 60.0))
+                    .append(';');
+            if (rate.percent() != null) {
+                csv.append(String.format(Locale.FRANCE, "%.2f", rate.percent()));
+            }
+            csv.append("\r\n");
+        }
+        return csv.toString();
+    }
+
     public static String write(Report report) {
         StringBuilder csv = new StringBuilder("\uFEFF");
         csv.append("type,date_debut,date_fin,id,batiment,salle,active,minutes_reservees,"

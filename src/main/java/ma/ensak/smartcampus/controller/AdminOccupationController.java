@@ -17,7 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 
 @RestController
-@RequestMapping("/api/admin/occupation")
+@RequestMapping("/api/admin")
 public class AdminOccupationController {
     private final OccupationService occupation;
 
@@ -25,22 +25,32 @@ public class AdminOccupationController {
         this.occupation = occupation;
     }
 
-    @GetMapping
+    @GetMapping("/occupation")
     public Report report(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return occupation.report(from, to);
     }
 
-    @GetMapping("/export")
+    @GetMapping("/occupation/export")
     public ResponseEntity<byte[]> export(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        var report = occupation.report(from, to);
+        return csv(OccupationCsv.write(occupation.report(from, to)), from, to);
+    }
+
+    @GetMapping("/stats/occupancy.csv")
+    public ResponseEntity<byte[]> exportRooms(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return csv(OccupationCsv.writeRoomsForExcel(occupation.report(from, to)), from, to);
+    }
+
+    private ResponseEntity<byte[]> csv(String content, LocalDate from, LocalDate to) {
         String filename = "occupation-" + from + "-" + to + ".csv";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .body(OccupationCsv.write(report).getBytes(StandardCharsets.UTF_8));
+                .body(content.getBytes(StandardCharsets.UTF_8));
     }
 }
