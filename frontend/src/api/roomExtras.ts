@@ -9,7 +9,7 @@ export async function getFavoriteIds(): Promise<number[]> {
 }
 
 export async function addFavorite(roomId: number): Promise<void> {
-    await api.put(`/users/me/favorites/${roomId}`);
+    await api.post("/users/me/favorites", { roomId });
 }
 
 export async function removeFavorite(roomId: number): Promise<void> {
