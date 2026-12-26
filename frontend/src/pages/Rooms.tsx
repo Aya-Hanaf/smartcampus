@@ -4,6 +4,8 @@ import { getUser } from "../api/auth";
 import { apiErrorMessage } from "../api/errors";
 import { floorText, getRooms, type Room } from "../api/rooms";
 import BookingPanel from "../components/BookingPanel";
+import FavoriteButton from "../components/FavoriteButton";
+import { useFavorites } from "../components/useFavorites";
 import { HOURS, useAvailability } from "../components/useAvailability";
 import { CLOSING_HOUR, dateValue, dayText, hourText, nextOpenDay, OPENING_HOUR } from "../utils/dates";
 import "./Rooms.css";
@@ -19,6 +21,7 @@ export default function Rooms() {
     const [building, setBuilding] = useState("");
     const [equipment, setEquipment] = useState("");
     const { freeRooms, loading, closed, error, refresh } = useAvailability(date);
+    const favorites = useFavorites();
     const [today] = useState(() => dateValue(new Date()));
     // salle qu'on vient de réserver : elle reste affichée (avec son message) même si elle n'a plus de créneau libre
     const [keptRoom, setKeptRoom] = useState<number | null>(null);
@@ -50,6 +53,7 @@ export default function Rooms() {
         && (!building || String(room.buildingId) === building)
         && (!equipment || room.equipment.some((item) => item.name === equipment))
         && (!freeRooms || room.id === keptRoom || hours.some((hour) => freeRooms.get(hour)?.has(room.id))));
+    visibleRooms.sort((a, b) => Number(favorites.has(b.id)) - Number(favorites.has(a.id)));   // favoris d'abord
 
     const failure = roomsError ?? error;
 
@@ -104,6 +108,7 @@ export default function Rooms() {
                 </label>
             </form>
 
+            {favorites.error && <p className="alert alert-error" role="alert" style={{ marginTop: 24 }}>{favorites.error}</p>}
             {failure ? (
                 <p className="alert alert-error" role="alert" style={{ marginTop: 32 }}>{failure}</p>
             ) : closed ? (
@@ -131,6 +136,7 @@ export default function Rooms() {
                                     </p>
                                 </div>
                                 <span className="room-seats">{room.capacity} places</span>
+                                <FavoriteButton name={room.name} active={favorites.has(room.id)} onToggle={() => favorites.toggle(room.id)} />
                             </div>
                             <BookingPanel key={date} room={room} date={date} hours={hours} freeRooms={freeRooms}
                                           onChanged={() => { setKeptRoom(room.id); refresh(); }} />

@@ -83,3 +83,25 @@ export async function getOccupation(): Promise<Occupation> {
     return data;
 }
 
+/** SC-56 : un événement du journal de sécurité. */
+export interface SecurityEvent {
+    id: number;
+    type: string;
+    at: string;
+    details: string | null;
+    userId: number | null;
+    userFullName: string | null;
+    userEmail: string | null;
+    /** Vrai si le compte est verrouillé en ce moment. */
+    userLocked: boolean;
+}
+
+export async function getSecurityEvents(): Promise<SecurityEvent[]> {
+    const { data } = await api.get<SecurityEvent[]>("/admin/audit-events");
+    return data;
+}
+
+/** SC-57 : déverrouiller un compte bloqué après 3 échecs de connexion. */
+export async function unlockUser(id: number): Promise<void> {
+    await api.post(`/admin/users/${id}/unlock`);
+}

@@ -29,3 +29,9 @@
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; margin-top: 28px; }
   .facts dd { font-size: 20px; }
 }
+
+/* SC-60 et SC-61 : signaler un problème, favoris */
+.room-tools { margin-top: 36px; }
+.favorite:not(.btn) { flex: none; display: grid; place-items: center; width: 46px; height: 46px; margin: -8px -10px 0 -4px; padding: 0; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }
+.favorite:not(.btn):hover { background: #eef3fa; }
+.favorite.btn { gap: 8px; }
