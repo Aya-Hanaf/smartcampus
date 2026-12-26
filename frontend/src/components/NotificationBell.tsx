@@ -10,6 +10,8 @@ const ICONS: Record<AppNotification["type"], string> = {
     BOOKING_REMINDER: "⏰",
     BOOKING_CANCELLED_BY_ADMIN: "❌",
     BOOKING_REFUSED_BY_ADMIN: "🚫",
+    BOOKING_RELEASED: "🔓",
+    BOOKING_SERIES_CREATED: "📅",
 };
 
 function formatDate(iso: string): string {

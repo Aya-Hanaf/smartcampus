@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { passwordProblem, resetPassword, MIN_PASSWORD_LENGTH } from "../api/auth";
+import { passwordProblem, resetPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "../api/auth";
 import { apiErrorMessage } from "../api/errors";
 import PasswordInput from "../components/PasswordInput";
-import "./Login.css";
+import AuthLayout from "../components/AuthLayout";
 
 /** SC-31 : choisir un nouveau mot de passe depuis le lien reçu par e-mail (/reset-password?token=...). */
 export default function ResetPassword() {
@@ -44,33 +44,28 @@ export default function ResetPassword() {
     }
 
     return (
-        <div className="login-page">
-            <form className="login-card" onSubmit={handleSubmit} noValidate>
-                <h1>Nouveau mot de passe</h1>
-
+        <AuthLayout title="Repartez sur de bonnes bases" lead="Choisissez un nouveau mot de passe, puis connectez-vous avec.">
+            <form className="auth-card" onSubmit={handleSubmit} noValidate>
+                <h2 className="heading">Nouveau mot de passe</h2>
                 {!token ? (
-                    <div className="login-error" role="alert">
+                    <p className="alert alert-error" role="alert">
                         Lien incomplet. Utilisez le lien reçu par e-mail, ou demandez-en un nouveau.
-                    </div>
+                    </p>
                 ) : (
                     <>
-                        <p className="login-subtitle">Choisissez votre nouveau mot de passe</p>
-                        {error && <div className="login-error" role="alert">{error}</div>}
                         <PasswordInput id="password" label="Nouveau mot de passe" value={password}
                                        onChange={setPassword} autoComplete="new-password" disabled={loading} />
                         <PasswordInput id="confirmation" label="Confirmer le mot de passe" value={confirmation}
                                        onChange={setConfirmation} autoComplete="new-password" disabled={loading} />
-                        <p className="login-hint">Au moins {MIN_PASSWORD_LENGTH} caractères, avec une lettre et un chiffre.</p>
-                        <button type="submit" className="login-button" disabled={loading}>
+                        <p className="small muted">{MIN_PASSWORD_LENGTH} à {MAX_PASSWORD_LENGTH} caractères, avec une lettre et un chiffre.</p>
+                        <button type="submit" className="btn btn-wide" disabled={loading}>
                             {loading ? "Enregistrement…" : "Enregistrer"}
                         </button>
+                        {error && <p className="alert alert-error" role="alert">{error}</p>}
                     </>
                 )}
-
-                <p className="login-footer">
-                    <Link to="/forgot-password" className="login-link">Demander un nouveau lien</Link>
-                </p>
+                <p className="auth-footer"><Link to="/forgot-password">Demander un nouveau lien</Link></p>
             </form>
-        </div>
+        </AuthLayout>
     );
 }

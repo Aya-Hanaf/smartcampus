@@ -27,11 +27,12 @@ export interface RegisterRequest {
 }
 
 export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 72;
 
 /** Règles du mot de passe, vérifiées aussi côté backend. Renvoie null si tout est correct. */
 export function passwordProblem(password: string, confirmation: string): string | null {
-    if (password.length < MIN_PASSWORD_LENGTH) {
-        return `Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`;
+    if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+        return `Le mot de passe doit contenir entre ${MIN_PASSWORD_LENGTH} et ${MAX_PASSWORD_LENGTH} caractères.`;
     }
     if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
         return "Le mot de passe doit contenir au moins une lettre et un chiffre.";
@@ -78,6 +79,12 @@ export async function resendConfirmation(email: string): Promise<void> {
     await api.post("/auth/resend-confirmation", { email });
 }
 
+/** Met à jour le nom affiché après une modification du profil (SC-54). */
+export function updateStoredName(fullName: string): void {
+    const user = getUser();
+    if (user) localStorage.setItem(USER_KEY, JSON.stringify({ ...user, fullName }));
+}
+
 export function getUser(): SessionUser | null {
     try {
         const raw = localStorage.getItem(USER_KEY);
@@ -85,6 +92,12 @@ export function getUser(): SessionUser | null {
     } catch {
         return null;
     }
+}
+
+/** Efface la session du navigateur (le jeton n'est plus valable côté serveur). */
+export function clearSession(): void {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
 }
 
 /** Vrai si un jeton est présent ET pas encore expiré (le JWT expire après 1 h). */
@@ -106,7 +119,6 @@ export async function logout(): Promise<void> {
     } catch {
         // jeton déjà expiré ou serveur injoignable : on déconnecte quand même localement
     } finally {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
+        clearSession();
     }
 }

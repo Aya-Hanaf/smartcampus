@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { verifyEmail } from "../api/auth";
 import { apiErrorMessage } from "../api/errors";
-import "./Login.css";
+import AuthLayout from "../components/AuthLayout";
 
 type Status = "loading" | "success" | "error";
 
@@ -30,29 +30,34 @@ export default function VerifyEmail() {
             });
     }, [token]);
 
-    return (
-        <div className="login-page">
-            <div className="login-card">
-                <h1>Confirmation</h1>
+    const texts = {
+        loading: { title: "Encore un instant", lead: "Nous confirmons votre adresse e-mail." },
+        success: { title: "Bienvenue sur le campus", lead: "Votre compte est prêt. Vous pouvez réserver votre première salle." },
+        error: { title: "Ce lien ne marche plus", lead: "Connectez-vous pour recevoir un nouveau lien de confirmation." },
+    }[status];
 
-                {status === "loading" && (
-                    <p className="login-subtitle">Confirmation de votre adresse e-mail…</p>
-                )}
+    return (
+        <AuthLayout title={texts.title} lead={texts.lead}>
+            <section className="auth-card" aria-live="polite">
+                {status === "loading" && <p className="muted">Confirmation en cours…</p>}
                 {status === "success" && (
-                    <div className="login-success" role="status">
-                        Adresse e-mail confirmée. Vous pouvez maintenant vous connecter.
-                    </div>
+                    <>
+                        <svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64" fill="none">
+                            <circle cx="32" cy="32" r="32" fill="#1f66ea" />
+                            <path d="M20 33l8.5 8.5L45 25" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <h2 className="heading">Adresse confirmée</h2>
+                        <p className="muted">Votre e-mail de l’école est confirmé.</p>
+                    </>
                 )}
                 {status === "error" && (
-                    <div className="login-error" role="alert">
-                        {message} Connectez-vous pour recevoir un nouveau lien.
-                    </div>
+                    <>
+                        <h2 className="heading">Confirmation impossible</h2>
+                        <p className="alert alert-error" role="alert">{message}</p>
+                    </>
                 )}
-
-                <p className="login-footer">
-                    <Link to="/login" className="login-link">Aller à la connexion</Link>
-                </p>
-            </div>
-        </div>
+                {status !== "loading" && <Link to="/login" className="btn btn-wide">Se connecter</Link>}
+            </section>
+        </AuthLayout>
     );
 }

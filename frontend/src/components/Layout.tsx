@@ -1,6 +1,7 @@
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { logout } from "../api/auth";
 import NotificationBell from "./NotificationBell";
+import "./Layout.css";
 
 export default function Layout() {
     const navigate = useNavigate();
@@ -11,20 +12,19 @@ export default function Layout() {
     };
 
     return (
-        <>
-            <nav className="navbar">
-                <div className="nav-links">
-                    <Link to="/">Home</Link>
-                    <Link to="/rooms">Salles</Link>
-                </div>
+        <div className="app">
+            <header className="navbar">
+                <Link to="/" className="brand">SmartCampus</Link>
+                <nav className="nav-links" aria-label="Navigation principale">
+                    <NavLink to="/" end>Accueil</NavLink>
+                    <NavLink to="/rooms">Salles</NavLink>
+                </nav>
                 <div className="nav-actions">
                     <NotificationBell />          {/* SC-64 */}
-                    <button className="logout-btn" onClick={handleLogout}>Logout</button>
+                    <button type="button" className="btn btn-line" onClick={handleLogout}>Se déconnecter</button>
                 </div>
-            </nav>
-            <main className="content">
-                <Outlet />
-            </main>
-        </>
+            </header>
+            <Outlet />
+        </div>
     );
 }
