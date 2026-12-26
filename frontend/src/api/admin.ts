@@ -135,6 +135,7 @@ export interface SecurityEvent {
     userId: number | null;
     userFullName: string | null;
     userEmail: string | null;
+    userLocked: boolean;
 }
 
 export interface SecurityEventPage {
@@ -151,5 +152,5 @@ export async function getSecurityEvents(page: number, type: string): Promise<Sec
 
 /** SC-57 : déverrouiller un compte bloqué après 3 échecs de connexion. */
 export async function unlockUser(id: number): Promise<void> {
-    await api.post(`/admin/users/${id}/unlock`);
+    await api.patch(`/admin/users/${id}/unlock`);
 }

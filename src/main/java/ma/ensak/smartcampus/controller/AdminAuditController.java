@@ -32,20 +32,22 @@ public class AdminAuditController {
             throw new InvalidRequestException("Type d’événement invalide.");
         }
         var result = auditEvents.findSecurityEvents(type, PageRequest.of(page, size));
-        return new AuditPage(result.getContent().stream().map(AuditEntry::from).toList(),
+        LocalDateTime now = LocalDateTime.now();
+        return new AuditPage(result.getContent().stream().map(event -> AuditEntry.from(event, now)).toList(),
                 result.hasNext());
     }
 
     public record AuditPage(List<AuditEntry> events, boolean hasNext) {}
 
     public record AuditEntry(Long id, String type, LocalDateTime at, String details,
-                             Long userId, String userFullName, String userEmail) {
-        static AuditEntry from(AuditEvent event) {
+                             Long userId, String userFullName, String userEmail, boolean userLocked) {
+        static AuditEntry from(AuditEvent event, LocalDateTime now) {
             var user = event.getUser();
             return new AuditEntry(event.getId(), event.getType(), event.getAt(), event.getDetails(),
                     user == null ? null : user.getId(),
                     user == null ? null : user.getFullName(),
-                    user == null ? null : user.getEmail());
+                    user == null ? null : user.getEmail(),
+                    user != null && user.isLockedAt(now));
         }
     }
 }
