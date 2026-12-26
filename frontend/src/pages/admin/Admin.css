@@ -1,0 +1,41 @@
+.admin-tabs { display: flex; justify-content: center; }
+.admin .title { margin-top: 44px; }
+.admin .alert { margin-top: 24px; }
+.admin-group { margin-top: 36px; }
+.admin-group .cards { margin-top: 18px; }
+.admin-card { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+.admin-card .muted { margin-top: 6px; overflow-wrap: anywhere; }
+.admin-card .alert { margin-top: 0; }
+
+.stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); margin-top: 44px; }
+.stat strong { display: block; font-size: clamp(56px, 7vw, 84px); line-height: 0.95; font-weight: 400; letter-spacing: -0.05em; }
+.stat span { display: block; margin-top: 14px; font-size: 19px; color: var(--muted); }
+.chart-card { margin-top: 22px; }
+.chart-scroll { overflow-x: auto; }
+.chart { display: flex; align-items: flex-end; gap: 22px; min-width: 560px; margin-top: 24px; }
+.chart-column { flex: 1 1 0; min-width: 0; text-align: center; }
+.chart-value { font-size: 24px; letter-spacing: -0.02em; }
+.chart-bar { min-height: 6px; margin-top: 8px; border-radius: 16px; background: #a9cbf8; }
+.chart-column:first-child .chart-bar { background: var(--blue); }
+.chart-name { min-height: 46px; margin-top: 12px; font-size: 16px; line-height: 1.35; }
+
+.room-tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.room-tile-seats { flex: none; text-align: right; }
+.room-tile-seats strong { display: block; font-size: 46px; line-height: 0.9; font-weight: 400; letter-spacing: -0.045em; }
+.room-tile-seats span { display: block; margin-top: 8px; font-size: 15px; color: var(--muted); }
+.add-tile { min-height: 170px; padding: 28px; border-radius: 26px; background: var(--ink); color: #ffffff; font-size: 28px; letter-spacing: -0.03em; text-decoration: none; }
+.add-tile:hover { background: #2a3140; color: #ffffff; }
+.room-preview { max-width: 420px; margin-top: 44px; }
+
+.user-search { max-width: 520px; margin: 36px auto 0; }
+.role-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 999px; background: #eaf2fe; }
+.role-picker button { min-height: 44px; padding: 0 4px; border: 0; border-radius: 999px; background: transparent; font-size: 15px; font-weight: 500; cursor: pointer; }
+.role-picker button[aria-pressed="true"] { background: var(--blue); color: #ffffff; }
+.role-picker button:disabled { cursor: default; }
+
+@media (max-width: 600px) {
+  .admin-tabs .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .admin-tabs .tab { justify-content: center; padding: 0 8px; text-align: center; }
+  .admin .title { margin-top: 32px; }
+  .room-preview { margin-top: 28px; }
+}

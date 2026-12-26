@@ -1,10 +1,11 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { logout } from "../api/auth";
+import { getUser, logout } from "../api/auth";
 import NotificationBell from "./NotificationBell";
 import "./Layout.css";
 
 export default function Layout() {
     const navigate = useNavigate();
+    const isAdmin = getUser()?.role === "ADMIN";
 
     const handleLogout = async () => {
         await logout();                          // SC-10 : jeton révoqué côté serveur
@@ -19,6 +20,7 @@ export default function Layout() {
                     <NavLink to="/" end>Accueil</NavLink>
                     <NavLink to="/rooms">Salles</NavLink>
                     <NavLink to="/bookings">Mes réservations</NavLink>
+                    {isAdmin && <NavLink to="/admin">Administration</NavLink>}
                 </nav>
                 <div className="nav-actions">
                     <NotificationBell />          {/* SC-64 */}

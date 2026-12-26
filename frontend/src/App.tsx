@@ -1,6 +1,13 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
+import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import ProtectedRoutes from "./components/ProtectedRoutes";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminLayout from "./pages/admin/AdminLayout";
+import AdminRequests from "./pages/admin/AdminRequests";
+import AdminRoomForm from "./pages/admin/AdminRoomForm";
+import AdminRooms from "./pages/admin/AdminRooms";
+import AdminUsers from "./pages/admin/AdminUsers";
 import EditBooking from "./pages/EditBooking";
 import ForgotPassword from "./pages/ForgotPassword";
 import Home from "./pages/Home";
@@ -36,6 +43,16 @@ export default function App() {
                     <Route path="/bookings/:bookingId/edit" element={<EditBooking />} />
                     <Route path="/my-bookings" element={<EmailLink />} />
                     <Route path="/profile" element={<Profile />} />
+                    <Route element={<ProtectedAdminRoute />}>
+                        <Route path="/admin" element={<AdminLayout />}>
+                            <Route index element={<AdminDashboard />} />
+                            <Route path="rooms" element={<AdminRooms />} />
+                            <Route path="rooms/new" element={<AdminRoomForm />} />
+                            <Route path="rooms/:roomId" element={<AdminRoomForm />} />
+                            <Route path="users" element={<AdminUsers />} />
+                            <Route path="requests" element={<AdminRequests />} />
+                        </Route>
+                    </Route>
                 </Route>
             </Route>
 
