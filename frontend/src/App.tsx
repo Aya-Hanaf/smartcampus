@@ -1,9 +1,11 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedRoutes from "./components/ProtectedRoutes";
+import EditBooking from "./pages/EditBooking";
 import ForgotPassword from "./pages/ForgotPassword";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import MyBookings from "./pages/MyBookings";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 import RoomDetails from "./pages/RoomDetails";
@@ -29,10 +31,19 @@ export default function App() {
                     <Route path="/rooms" element={<Rooms />} />
                     <Route path="/rooms/weekly" element={<Weekly />} />
                     <Route path="/rooms/:roomId" element={<RoomDetails />} />
+                    <Route path="/bookings" element={<MyBookings />} />
+                    <Route path="/bookings/:bookingId/edit" element={<EditBooking />} />
+                    <Route path="/my-bookings" element={<EmailLink />} />
                 </Route>
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
     );
+}
+
+/** Les e-mails de l'API pointent vers /my-bookings?cancel=… (SC-45). */
+function EmailLink() {
+    const { search } = useLocation();
+    return <Navigate to={`/bookings${search}`} replace />;
 }

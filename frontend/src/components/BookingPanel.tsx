@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { createBooking } from "../api/bookings";
 import { apiErrorMessage } from "../api/errors";
 import { getUser } from "../api/auth";
@@ -79,6 +80,7 @@ export default function BookingPanel({ room, date, hours, freeRooms, onChanged }
             {done && (
                 <p className="alert alert-success" role="status">
                     {done}
+                    {" "}<Link to="/bookings">Voir mes réservations</Link>
                 </p>
             )}
         </>

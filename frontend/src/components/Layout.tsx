@@ -18,6 +18,7 @@ export default function Layout() {
                 <nav className="nav-links" aria-label="Navigation principale">
                     <NavLink to="/" end>Accueil</NavLink>
                     <NavLink to="/rooms">Salles</NavLink>
+                    <NavLink to="/bookings">Mes réservations</NavLink>
                 </nav>
                 <div className="nav-actions">
                     <NotificationBell />          {/* SC-64 */}
