@@ -25,7 +25,7 @@ public class UserRoleService {
 
     @Transactional
     public CurrentUserResponse changeRole(Long userId, Role newRole, String adminEmail) {
-        User user = userRepository.findById(userId).orElseThrow(UserNotFoundException::new);
+        User user = userRepository.findByIdForUpdate(userId).orElseThrow(UserNotFoundException::new);
 
         // un admin qui se retire ses propres droits pourrait bloquer l'administration
         if (user.getEmail().equalsIgnoreCase(adminEmail)) {

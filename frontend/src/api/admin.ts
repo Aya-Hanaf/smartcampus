@@ -7,6 +7,7 @@ export interface AdminUser {
     email: string;
     fullName: string;
     role: Role;
+    active: boolean;
 }
 
 export interface RoomInput {
@@ -43,6 +44,10 @@ export async function getUsers(): Promise<AdminUser[]> {
 /** SC-32 : attribuer un rôle. */
 export async function changeUserRole(id: number, role: Role): Promise<void> {
     await api.patch(`/admin/users/${id}/role`, { role });
+}
+
+export async function changeUserStatus(id: number, active: boolean): Promise<void> {
+    await api.patch(`/admin/users/${id}/status`, { active });
 }
 
 export async function createRoom(room: RoomInput): Promise<Room> {
