@@ -11,6 +11,16 @@ server:
 app:
   version: 0.1.0
 
+# Documentation de l'API : désactivée par défaut, activée dans le profil dev ci-dessous
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+    path: /swagger-ui
+  packages-to-scan: ma.ensak.smartcampus.controller
+  override-with-generic-response: false
+
 # SC-68 : supervision. Seuls health et prometheus sont exposés (et publics, voir SecurityConfig).
 management:
   endpoints:
@@ -44,6 +54,11 @@ spring:
   h2:
     console:
       enabled: true
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 
 ---
 # Profil prod : PostgreSQL, identifiants fournis par variables d'environnement

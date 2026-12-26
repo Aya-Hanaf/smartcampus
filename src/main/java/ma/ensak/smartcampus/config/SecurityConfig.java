@@ -58,6 +58,8 @@ public class SecurityConfig {
                                 path.matcher("/api/auth/verify-email"),        // SC-30
                                 path.matcher("/api/auth/verify"),              // SC-55
                                 path.matcher("/api/auth/resend-confirmation"), // SC-30
+                                path.matcher("/v3/api-docs/**"),               // documentation (profil dev uniquement)
+                                path.matcher("/swagger-ui/**"),
                                 path.matcher("/error"),
                                 path.matcher("/h2-console/**")
                         ).permitAll()
