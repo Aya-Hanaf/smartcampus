@@ -2,6 +2,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Layout from "./components/Layout";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import ProtectedRoutes from "./components/ProtectedRoutes";
+import AdminClosures from "./pages/admin/AdminClosures";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminIssues from "./pages/admin/AdminIssues";
 import AdminLayout from "./pages/admin/AdminLayout";
@@ -55,6 +56,7 @@ export default function App() {
                             <Route path="requests" element={<AdminRequests />} />
                             <Route path="security" element={<AdminSecurity />} />
                             <Route path="issues" element={<AdminIssues />} />
+                            <Route path="closures" element={<AdminClosures />} />
                         </Route>
                     </Route>
                 </Route>

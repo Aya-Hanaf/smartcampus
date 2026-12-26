@@ -6,7 +6,7 @@ import ma.ensak.smartcampus.model.ClosureGate;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -33,15 +33,21 @@ public class ClosureLock {
     }
 }
 
+/** Crée la ligne du verrou au démarrage, dans tous les profils : sans elle, aucune réservation n'est possible. */
 @Configuration
-@Profile("dev & !prod")
-class DevClosureGateConfig {
+class ClosureGateConfig {
     @Bean
     ApplicationRunner seedClosureGate(EntityManager entities, TransactionTemplate transactions) {
-        return args -> transactions.executeWithoutResult(status -> {
-            if (entities.find(ClosureGate.class, ClosureGate.ID) == null) {
-                entities.persist(new ClosureGate(ClosureGate.ID));
+        return args -> {
+            try {
+                transactions.executeWithoutResult(status -> {
+                    if (entities.find(ClosureGate.class, ClosureGate.ID) == null) {
+                        entities.persist(new ClosureGate(ClosureGate.ID));
+                    }
+                });
+            } catch (DataIntegrityViolationException alreadyCreated) {
+                // plusieurs instances démarrent en même temps (Kubernetes) : une autre vient de créer la ligne
             }
-        });
+        };
     }
 }

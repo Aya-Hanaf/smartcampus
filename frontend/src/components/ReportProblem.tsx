@@ -40,7 +40,7 @@ export default function ReportProblem({ room, onReported }: { room: Room; onRepo
                 <ConfirmDialog title="Signaler un problème" confirmLabel="Envoyer" cancelLabel="Fermer" tone="primary" busy={busy} error={error}
                                onConfirm={send} onClose={() => setOpen(false)}>
                     <label className="field" style={{ marginTop: 18 }}>Que se passe-t-il dans {room.name} ?
-                        <textarea className="input" maxLength={500} placeholder="Le projecteur ne s’allume pas" value={description}
+                        <textarea className="input" maxLength={500} value={description}
                                   onChange={(event) => setDescription(event.target.value)} />
                     </label>
                 </ConfirmDialog>

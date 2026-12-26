@@ -143,8 +143,8 @@ export default function Weekly() {
                                     <p className="big">{free} séance{free > 1 ? "s" : ""}</p>
                                     <p className="muted">
                                         {taken === 0 ? "Toutes les semaines sont libres."
-                                            : taken === 1 ? "La semaine déjà prise sera ignorée."
-                                                : `Les ${taken} semaines déjà prises seront ignorées.`}
+                                            : taken === 1 ? "La semaine non disponible sera ignorée."
+                                                : `Les ${taken} semaines non disponibles seront ignorées.`}
                                     </p>
                                 </div>
                                 <button type="button" className="btn" onClick={create} disabled={loading || free === 0}>Créer la série</button>
@@ -153,7 +153,7 @@ export default function Weekly() {
                                 {preview.weeks.map((week) => (
                                     <div key={week.date} className={`week${week.available ? "" : " taken"}`}>
                                         <p>{shortDayText(week.date)}</p>
-                                        <p>{week.available ? "Libre" : "Déjà réservée"}</p>
+                                        <p>{week.available ? "Libre" : week.reason?.includes("fermée") ? "Salle fermée" : "Déjà réservée"}</p>
                                     </div>
                                 ))}
                             </div>

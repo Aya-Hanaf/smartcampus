@@ -101,7 +101,7 @@ legend { padding: 0; font-size: 15px; font-weight: 500; }
 .state p + p { margin-top: 8px; }
 
 /* ---- étiquettes et onglets ---- */
-.badge { flex: none; padding: 8px 16px; border-radius: 999px; background: #e9edf2; color: var(--muted); font-size: 15px; font-weight: 500; }
+.badge { flex: none; display: inline-block; padding: 8px 16px; border-radius: 999px; background: #e9edf2; color: var(--muted); font-size: 15px; font-weight: 500; }
 .badge-green { background: #ddf4e8; color: #0b4a32; }
 .badge-red { background: #fce4e2; color: #8c1b14; }
 .badge-orange { background: #ffebcb; color: #7a4300; }
