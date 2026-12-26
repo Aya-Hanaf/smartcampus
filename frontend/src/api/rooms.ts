@@ -1,49 +1,64 @@
 import api from "./axios";
 
-export type Room = {
+export type RoomType = "TD" | "WORK" | "LABORATORY" | "AMPHITHEATER";
+
+export interface RoomEquipment {
+    id: number;
+    name: string;
+}
+
+export interface Room {
     id: number;
     name: string;
     capacity: number;
-    buildingName: string;
-};
-
-export type RoomType = "TD" | "WORK" | "LABORATORY" | "AMPHITHEATER";
-
-export type DetailedRoom = Room & {
-    floor: number | null;
     type: RoomType;
-    equipment: { id: number; name: string }[];
+    buildingId: number;
+    buildingName: string;
+    floor?: number | null;
+    equipment: RoomEquipment[];
+}
+
+export const ROOM_TYPE_LABELS: Record<RoomType, string> = {
+    WORK: "Salle de travail",
+    TD: "Salle de TD",
+    LABORATORY: "Laboratoire",
+    AMPHITHEATER: "Amphithéâtre",
 };
 
-export type RoomSchedule = {
-    weekStart: string;
-    days: { date: string; slots: RoomScheduleSlot[] }[];
-};
+export function floorText(floor?: number | null): string {
+    if (floor === null || floor === undefined) return "Étage non renseigné";
+    return floor === 0 ? "Rez-de-chaussée" : `Étage ${floor}`;
+}
 
-export type RoomScheduleSlot = {
-    start: string;
-    end: string;
-    occupied: boolean;
-    bookedBy?: string;
-};
-
-export type RoomSearchFilters = {
-    start?: string;
-    end?: string;
-    minCapacity?: number;
-    equipment?: string[];
-};
-
-export async function searchRooms({ equipment, ...filters }: RoomSearchFilters): Promise<Room[]> {
-    const { data } = await api.get<Room[]>("/rooms", {
-        params: { ...filters, equipment: equipment?.length ? equipment.join(",") : undefined },
-    });
+export async function getRooms(): Promise<Room[]> {
+    const { data } = await api.get<Room[]>("/rooms");
     return data;
 }
 
-export async function getRoom(roomId: string, signal: AbortSignal): Promise<DetailedRoom> {
-    const { data } = await api.get<DetailedRoom>(`/rooms/${encodeURIComponent(roomId)}`, { signal });
+/** Salles libres sur tout le créneau, toutes réservations confondues (SC-14). */
+export async function findAvailableRooms(start: string, end: string): Promise<Room[]> {
+    const { data } = await api.get<Room[]>("/rooms", { params: { start, end } });
     return data;
+}
+
+/** Fiche détaillée d'une salle (SC-35). */
+export async function getRoom(roomId: string, signal?: AbortSignal): Promise<Room> {
+    const { data } = await api.get<Room>(`/rooms/${encodeURIComponent(roomId)}`, { signal });
+    return data;
+}
+
+/** SC-36 : occupation d'une salle pendant une semaine. */
+export interface RoomSchedule {
+    weekStart: string;
+    days: { date: string; slots: RoomScheduleSlot[] }[];
+}
+
+export interface RoomScheduleSlot {
+    start: string;
+    end: string;
+    occupied: boolean;
+    /** Renseigné seulement pour un administrateur. */
+    bookedBy?: string;
 }
 
 export async function getRoomSchedule(roomId: number, weekStart: string | undefined, signal: AbortSignal): Promise<RoomSchedule> {
