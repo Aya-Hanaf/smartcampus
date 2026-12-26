@@ -39,6 +39,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /** Statuts qui bloquent une salle : une demande en attente bloque aussi le créneau. */
     List<BookingStatus> ACTIVE_STATUSES = List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select b from Booking b
+            where (:roomId is null or b.room.id = :roomId)
+              and b.startTime < :end and b.endTime > :start
+              and b.status in :statuses
+            order by b.id
+            """)
+    List<Booking> lockBookingsForClosure(@Param("roomId") Long roomId,
+                                         @Param("start") LocalDateTime start,
+                                         @Param("end") LocalDateTime end,
+                                         @Param("statuses") Collection<BookingStatus> statuses);
+
     String FUTURE_ROOM_BOOKINGS = """
             select b from Booking b
             where b.room.id = :roomId and b.startTime > :now and b.status in :statuses
@@ -161,15 +174,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     Optional<Room> findRoomForUpdate(@Param("id") Long id);
 
     /** SC-62 : réservations confirmées commencées avant :limit (début + 15 min) et sans confirmation de présence. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             select b from Booking b
-            join fetch b.user
-            join fetch b.room r
-            join fetch r.building
             where b.status = ma.ensak.smartcampus.model.BookingStatus.CONFIRMED
               and b.checkedInAt is null
               and b.startTime <= :limit
               and b.endTime > :now
+            order by b.id
             """)
     List<Booking> findNoShows(@Param("limit") LocalDateTime limit, @Param("now") LocalDateTime now);
 

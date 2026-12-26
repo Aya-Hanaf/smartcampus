@@ -26,10 +26,13 @@ public class RoomService {
 
     private final RoomRepository roomRepository;
     private final BookingRepository bookingRepository;
+    private final ClosureAvailability closureAvailability;
 
-    public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository) {
+    public RoomService(RoomRepository roomRepository, BookingRepository bookingRepository,
+                       ClosureAvailability closureAvailability) {
         this.roomRepository = roomRepository;
         this.bookingRepository = bookingRepository;
+        this.closureAvailability = closureAvailability;
     }
 
     @Transactional(readOnly = true)
@@ -44,9 +47,12 @@ public class RoomService {
         List<Room> rooms = roomRepository.findByActiveTrue();
 
         if (filter.start() != null) {
+            var closed = closureAvailability.closedRooms(filter.start(), filter.end());
+            if (closed.campusClosed()) return List.of();
             Set<Long> bookedRoomIds = new HashSet<>(bookingRepository.findBookedRoomIds(
                     filter.start(), filter.end(), BookingRepository.ACTIVE_STATUSES));
             rooms = rooms.stream()
+                    .filter(room -> !closed.contains(room.getId()))
                     .filter(room -> !bookedRoomIds.contains(room.getId()))
                     .toList();
         }

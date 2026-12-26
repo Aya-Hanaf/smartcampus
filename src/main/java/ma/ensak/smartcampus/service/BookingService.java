@@ -62,13 +62,16 @@ public class BookingService {
     private final NotificationService notificationService;    // SC-40
     private final LocalDate semesterEnd;                      // SC-40
     private final Clock clock;
+    private final ClosureLock closureLock;
+    private final ClosureAvailability closureAvailability;
 
     public BookingService(BookingRepository bookingRepository,
                           UserRepository userRepository,
                           ApplicationEventPublisher eventPublisher,
                           @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl,
                           NotificationService notificationService,
-                          @Value("${app.semester-end:2027-06-30}") LocalDate semesterEnd) {
+                          @Value("${app.semester-end:2027-06-30}") LocalDate semesterEnd,
+                          ClosureLock closureLock, ClosureAvailability closureAvailability) {
         this.bookingRepository = bookingRepository;
         this.userRepository = userRepository;
         this.eventPublisher = eventPublisher;
@@ -76,6 +79,8 @@ public class BookingService {
         this.notificationService = notificationService;
         this.semesterEnd = semesterEnd;
         this.clock = Clock.systemDefaultZone();
+        this.closureLock = closureLock;
+        this.closureAvailability = closureAvailability;
     }
 
     @Transactional
@@ -87,7 +92,9 @@ public class BookingService {
         checkSlot(start, end);
 
         // Verrou sur la salle : deux demandes simultanées sont traitées l'une après l'autre
+        closureLock.forBooking();
         Room room = lockActiveRoom(request.roomId());
+        closureAvailability.requireOpen(room.getId(), start, end);
 
         BookingStatus status = checkRoleRules(user, room, start, end, true);
 
@@ -151,6 +158,7 @@ public class BookingService {
     @Transactional
     public BookingResponse reschedule(String email, Long bookingId, RescheduleRequest request) {
         User user = currentUser(email);
+        closureLock.forBooking();
         // Même ordre que la désactivation : salle, puis réservation.
         Long roomId = bookingRepository.findRoomIdByBookingId(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
@@ -168,6 +176,7 @@ public class BookingService {
         LocalDateTime start = request.start();
         LocalDateTime end = request.end();
         checkSlot(start, end);
+        closureAvailability.requireOpen(room.getId(), start, end);
         BookingStatus status = checkRoleRules(user, room, start, end, false);
 
         if (bookingRepository.existsOverlapExcluding(room.getId(), start, end, ACTIVE_STATUSES, booking.getId())) {
@@ -183,6 +192,7 @@ public class BookingService {
     @Transactional
     public List<RecurringOccurrence> previewSeries(String email, RecurringBookingRequest request) {
         User user = currentUser(email);
+        closureLock.forBooking();
         Room room = lockActiveRoom(request.roomId());
         checkSeriesRules(user, room, request);
         return occurrences(room, request);
@@ -192,6 +202,7 @@ public class BookingService {
     @Transactional
     public RecurringBookingResponse createSeries(String email, RecurringBookingRequest request) {
         User user = currentUser(email);
+        closureLock.forBooking();
         Room room = lockActiveRoom(request.roomId());
         checkSeriesRules(user, room, request);
 
@@ -268,7 +279,9 @@ public class BookingService {
         for (LocalDate date = request.firstDate(); !date.isAfter(request.untilDate()); date = date.plusWeeks(1)) {
             LocalDateTime start = date.atTime(request.startTime());
             LocalDateTime end = date.atTime(request.endTime());
-            if (bookingRepository.existsOverlap(room.getId(), start, end, ACTIVE_STATUSES)) {
+            if (closureAvailability.blocks(room.getId(), start, end)) {
+                result.add(RecurringOccurrence.blocked(date, "Salle fermée sur ce créneau"));
+            } else if (bookingRepository.existsOverlap(room.getId(), start, end, ACTIVE_STATUSES)) {
                 result.add(RecurringOccurrence.blocked(date, "Salle déjà réservée sur ce créneau"));
             } else {
                 result.add(RecurringOccurrence.free(date));
@@ -282,7 +295,7 @@ public class BookingService {
     @Transactional
     public BookingResponse checkIn(String email, Long bookingId) {
         User user = currentUser(email);
-        Booking booking = ownBooking(user, bookingId, "Vous ne pouvez confirmer que vos propres réservations.");
+        Booking booking = lockOwnBooking(user, bookingId, "Vous ne pouvez confirmer que vos propres réservations.");
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new InvalidBookingException("Seule une réservation confirmée peut être validée sur place.");
         }
@@ -300,15 +313,6 @@ public class BookingService {
     }
 
     // ---------------------------------------------------------------- outils communs
-
-    private Booking ownBooking(User user, Long bookingId, String forbiddenMessage) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
-        if (!booking.getUser().getId().equals(user.getId())) {
-            throw new BookingForbiddenException(forbiddenMessage);
-        }
-        return booking;
-    }
 
     private Booking lockOwnBooking(User user, Long bookingId, String forbiddenMessage) {
         Booking booking = bookingRepository.findByIdForUpdate(bookingId)
