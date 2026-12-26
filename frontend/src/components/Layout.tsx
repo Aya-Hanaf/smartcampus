@@ -22,6 +22,7 @@ export default function Layout() {
                 </nav>
                 <div className="nav-actions">
                     <NotificationBell />          {/* SC-64 */}
+                    <NavLink to="/profile" className="nav-profile">Mon profil</NavLink>
                     <button type="button" className="btn btn-line" onClick={handleLogout}>Se déconnecter</button>
                 </div>
             </header>
