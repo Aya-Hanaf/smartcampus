@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiErrorMessage } from "../api/errors";
 import { getRoom, type DetailedRoom, type RoomType } from "../api/rooms";
+import RoomWeeklySchedule from "../components/RoomWeeklySchedule";
 import "./Rooms.css";
 
 const roomTypeLabels: Record<RoomType, string> = {
@@ -42,12 +43,15 @@ function RoomDetailsContent({ roomId }: { roomId: string }) {
     }, [roomId]);
 
     return (
-        <section className="rooms-page room-details" aria-labelledby="room-details-title">
-            <Link to="/rooms">Retour aux salles</Link>
-            <h1 id="room-details-title">{details.status === "success" ? details.room.name : "Fiche de la salle"}</h1>
-            {details.status === "loading" && <p role="status">Chargement de la fiche…</p>}
-            {details.status === "error" && <p role="alert">{details.message}</p>}
-            {details.status === "success" && <RoomInformation room={details.room} />}
+        <section className="rooms-page" aria-labelledby="room-details-title">
+            <div className="room-details">
+                <Link to="/rooms">Retour aux salles</Link>
+                <h1 id="room-details-title">{details.status === "success" ? details.room.name : "Fiche de la salle"}</h1>
+                {details.status === "loading" && <p role="status">Chargement de la fiche…</p>}
+                {details.status === "error" && <p role="alert">{details.message}</p>}
+                {details.status === "success" && <RoomInformation room={details.room} />}
+            </div>
+            {details.status === "success" && <RoomWeeklySchedule roomId={details.room.id} />}
         </section>
     );
 }

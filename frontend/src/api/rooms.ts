@@ -15,6 +15,18 @@ export type DetailedRoom = Room & {
     equipment: { id: number; name: string }[];
 };
 
+export type RoomSchedule = {
+    weekStart: string;
+    days: { date: string; slots: RoomScheduleSlot[] }[];
+};
+
+export type RoomScheduleSlot = {
+    start: string;
+    end: string;
+    occupied: boolean;
+    bookedBy?: string;
+};
+
 export type RoomSearchFilters = {
     start?: string;
     end?: string;
@@ -31,5 +43,10 @@ export async function searchRooms({ equipment, ...filters }: RoomSearchFilters):
 
 export async function getRoom(roomId: string, signal: AbortSignal): Promise<DetailedRoom> {
     const { data } = await api.get<DetailedRoom>(`/rooms/${encodeURIComponent(roomId)}`, { signal });
+    return data;
+}
+
+export async function getRoomSchedule(roomId: number, weekStart: string | undefined, signal: AbortSignal): Promise<RoomSchedule> {
+    const { data } = await api.get<RoomSchedule>(`/rooms/${roomId}/schedule`, { params: { weekStart }, signal });
     return data;
 }
