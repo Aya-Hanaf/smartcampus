@@ -3,6 +3,7 @@ import Layout from "./components/Layout";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
 import ProtectedRoutes from "./components/ProtectedRoutes";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminIssues from "./pages/admin/AdminIssues";
 import AdminLayout from "./pages/admin/AdminLayout";
 import AdminRequests from "./pages/admin/AdminRequests";
 import AdminRoomForm from "./pages/admin/AdminRoomForm";
@@ -53,6 +54,7 @@ export default function App() {
                             <Route path="users" element={<AdminUsers />} />
                             <Route path="requests" element={<AdminRequests />} />
                             <Route path="security" element={<AdminSecurity />} />
+                            <Route path="issues" element={<AdminIssues />} />
                         </Route>
                     </Route>
                 </Route>

@@ -1,6 +1,6 @@
 import api from "./axios";
 
-/* Routes attendues par les pages (SC-60, SC-61) ; elles n'existent pas encore sur le backend. */
+/* Les routes de favoris (SC-61) restent distinctes des signalements (SC-60). */
 
 /** SC-61 : identifiants de mes salles favorites. */
 export async function getFavoriteIds(): Promise<number[]> {
@@ -19,4 +19,24 @@ export async function removeFavorite(roomId: number): Promise<void> {
 /** SC-60 : signaler un problème dans une salle. */
 export async function reportProblem(roomId: number, description: string): Promise<void> {
     await api.post(`/rooms/${roomId}/issues`, { description });
+}
+
+export type IssueStatus = "OPEN" | "IN_PROGRESS" | "RESOLVED";
+
+export const ISSUE_STATUS_LABELS: Record<IssueStatus, string> = {
+    OPEN: "Ouvert",
+    IN_PROGRESS: "En cours",
+    RESOLVED: "Résolu",
+};
+
+export interface RoomIssue {
+    id: number;
+    description: string;
+    createdAt: string;
+    status: IssueStatus;
+}
+
+export async function getRoomIssues(roomId: number): Promise<RoomIssue[]> {
+    const { data } = await api.get<RoomIssue[]>(`/rooms/${roomId}/issues`);
+    return data;
 }

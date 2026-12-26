@@ -1,6 +1,7 @@
 import api from "./axios";
 import type { Role } from "./auth";
 import type { Booking } from "./bookings";
+import type { IssueStatus, RoomIssue } from "./roomExtras";
 import type { Room, RoomType } from "./rooms";
 
 export interface AdminUser {
@@ -49,6 +50,24 @@ export interface Occupation {
     buildings: { buildingId: number; buildingName: string; rate: OccupationRate }[];
     topRooms: RoomOccupation[];
     noShows: number;
+}
+
+export interface AdminIssue {
+    issue: RoomIssue;
+    roomId: number;
+    roomName: string;
+    buildingName: string;
+    authorName: string;
+    authorEmail: string;
+}
+
+export async function getAdminIssues(page: number): Promise<{ issues: AdminIssue[]; hasNext: boolean }> {
+    const { data } = await api.get<{ issues: AdminIssue[]; hasNext: boolean }>("/admin/issues", { params: { page } });
+    return data;
+}
+
+export async function updateIssueStatus(id: number, status: IssueStatus): Promise<void> {
+    await api.patch(`/admin/issues/${id}`, { status });
 }
 
 export async function getUsers(): Promise<AdminUser[]> {

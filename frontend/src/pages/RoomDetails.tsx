@@ -1,11 +1,14 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiErrorMessage } from "../api/errors";
+import { getRoomIssues, ISSUE_STATUS_LABELS } from "../api/roomExtras";
 import { floorText, getRoom, ROOM_TYPE_LABELS, type Room } from "../api/rooms";
 import BookingPanel from "../components/BookingPanel";
+import ApiState from "../components/ApiState";
 import FavoriteButton from "../components/FavoriteButton";
 import ReportProblem from "../components/ReportProblem";
 import { useFavorites } from "../components/useFavorites";
+import { useApiData } from "../components/useApiData";
 import RoomWeeklySchedule from "../components/RoomWeeklySchedule";
 import { HOURS, useAvailability } from "../components/useAvailability";
 import { dateValue, nextOpenDay } from "../utils/dates";
@@ -53,6 +56,8 @@ function RoomDetailsContent({ roomId }: { roomId: string }) {
 }
 
 function RoomInformation({ room }: { room: Room }) {
+    const loadIssues = useCallback(() => getRoomIssues(room.id), [room.id]);
+    const { result: issues, reload: reloadIssues } = useApiData(loadIssues);
     const [date, setDate] = useState(() => nextOpenDay());
     const [today] = useState(() => dateValue(new Date()));
     const { freeRooms, loading, closed, error, refresh } = useAvailability(date);
@@ -74,7 +79,7 @@ function RoomInformation({ room }: { room: Room }) {
                     </dl>
                     <div className="row room-tools">
                         <FavoriteButton name={room.name} active={favorites.has(room.id)} onToggle={() => favorites.toggle(room.id)} withText />
-                        <ReportProblem room={room} />
+                        <ReportProblem room={room} onReported={reloadIssues} />
                     </div>
                     {favorites.error && <p className="alert alert-error" role="alert" style={{ marginTop: 16 }}>{favorites.error}</p>}
                 </div>
@@ -95,6 +100,15 @@ function RoomInformation({ room }: { room: Room }) {
                     )}
                 </section>
             </div>
+            <section className="card" aria-label="Problèmes signalés">
+                <h2 className="heading">Problèmes signalés</h2>
+                <ApiState result={issues} />
+                {issues.status === "ready" && (issues.data.length === 0
+                    ? <p>Aucun problème non résolu.</p>
+                    : <ul>{issues.data.map((issue) => (
+                        <li key={issue.id}><strong>{ISSUE_STATUS_LABELS[issue.status]}</strong> — {issue.description}</li>
+                    ))}</ul>)}
+            </section>
             <RoomWeeklySchedule key={scheduleVersion} roomId={room.id} />
         </>
     );
