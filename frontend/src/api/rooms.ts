@@ -15,8 +15,17 @@ export type DetailedRoom = Room & {
     equipment: { id: number; name: string }[];
 };
 
-export async function findAvailableRooms(start: string, end: string): Promise<Room[]> {
-    const { data } = await api.get<Room[]>("/rooms", { params: { start, end } });
+export type RoomSearchFilters = {
+    start?: string;
+    end?: string;
+    minCapacity?: number;
+    equipment?: string[];
+};
+
+export async function searchRooms({ equipment, ...filters }: RoomSearchFilters): Promise<Room[]> {
+    const { data } = await api.get<Room[]>("/rooms", {
+        params: { ...filters, equipment: equipment?.length ? equipment.join(",") : undefined },
+    });
     return data;
 }
 

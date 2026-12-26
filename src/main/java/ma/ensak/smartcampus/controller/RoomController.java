@@ -26,9 +26,9 @@ import java.util.List;
  * <pre>
  *   GET /api/rooms
  *   GET /api/rooms?capacity=30
+ *   GET /api/rooms?minCapacity=20&amp;equipment=Projecteur,Ordinateur%20portable
  *   GET /api/rooms?type=LABORATORY
  *   GET /api/rooms?building=1
- *   GET /api/rooms?equipment=projector,projector2
  *   GET /api/rooms?keyword=TD
  *   GET /api/rooms?start=2026-12-16T10:00&amp;end=2026-12-16T12:00
  * </pre>
@@ -51,6 +51,7 @@ public class RoomController {
     @GetMapping
     public List<RoomResponseDto> searchRooms(
             @RequestParam(required = false) Integer capacity,
+            @RequestParam(required = false) Integer minCapacity,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long building,
             @RequestParam(required = false) List<String> equipment,
@@ -58,6 +59,9 @@ public class RoomController {
             @RequestParam(required = false) String start,
             @RequestParam(required = false) String end
     ) {
+        if (minCapacity != null && minCapacity < 1) {
+            throw new InvalidRequestException("La capacité minimale doit être d'au moins une place.");
+        }
         if ((start == null) != (end == null)) {
             throw new InvalidRequestException("Renseignez le début et la fin du créneau.");
         }
@@ -69,7 +73,7 @@ public class RoomController {
 
         RoomType roomType = parseRoomType(type);
         return roomService.findAllWithFilters(
-                new RoomFilterParams(capacity, roomType, building, equipment, keyword, slotStart, slotEnd)
+                new RoomFilterParams(capacity, minCapacity, roomType, building, equipment, keyword, slotStart, slotEnd)
         );
     }
 
