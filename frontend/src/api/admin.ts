@@ -122,7 +122,7 @@ export async function getOccupation(period: OccupationPeriod): Promise<Occupatio
 }
 
 export async function getOccupationCsv(period: OccupationPeriod): Promise<Blob> {
-    const { data } = await api.get<Blob>("/admin/occupation/export", { params: period, responseType: "blob" });
+    const { data } = await api.get<Blob>("/admin/stats/occupancy.csv", { params: period, responseType: "blob" });
     return data;
 }
 
