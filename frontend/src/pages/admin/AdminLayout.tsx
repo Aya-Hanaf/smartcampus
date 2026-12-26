@@ -7,6 +7,7 @@ const SECTIONS = [
     { to: "/admin/users", label: "Utilisateurs" },
     { to: "/admin/requests", label: "Demandes d’amphi" },
     { to: "/admin/security", label: "Sécurité" },
+    { to: "/admin/issues", label: "Signalements" },
 ];
 
 /** Espace d'administration : visible et accessible seulement avec le rôle administrateur. */

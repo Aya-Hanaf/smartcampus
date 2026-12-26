@@ -5,7 +5,7 @@ import type { Room } from "../api/rooms";
 import ConfirmDialog from "./ConfirmDialog";
 
 /** SC-60 : bouton « Signaler un problème » de la fiche d'une salle. */
-export default function ReportProblem({ room }: { room: Room }) {
+export default function ReportProblem({ room, onReported }: { room: Room; onReported: () => Promise<void> }) {
     const [open, setOpen] = useState(false);
     const [description, setDescription] = useState("");
     const [busy, setBusy] = useState(false);
@@ -24,6 +24,7 @@ export default function ReportProblem({ room }: { room: Room }) {
             setOpen(false);
             setDescription("");
             setSent(true);
+            await onReported();
         } catch (err) {
             setError(isMissingEndpoint(err) ? "Le signalement n’est pas encore disponible sur le serveur." : apiErrorMessage(err));
         } finally {
