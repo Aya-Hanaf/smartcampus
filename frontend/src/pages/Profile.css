@@ -1,0 +1,11 @@
+.profile-cards { align-items: start; margin-top: 48px; gap: 24px; }
+.profile-fact p:first-child { font-size: 15px; font-weight: 500; }
+.profile-fact p + p { margin-top: 6px; overflow-wrap: anywhere; }
+.switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 52px; padding: 0;
+  border: 0; background: transparent; font-size: 18px; font-weight: 500; text-align: left; cursor: pointer;
+}
+.switch span { flex: none; width: 64px; height: 36px; padding: 4px; border-radius: 999px; background: #6b7789; transition: background 0.15s; }
+.switch span::before { content: ""; display: block; width: 28px; height: 28px; border-radius: 999px; background: #ffffff; transition: transform 0.15s; }
+.switch[aria-checked="true"] span { background: var(--blue); }
+.switch[aria-checked="true"] span::before { transform: translateX(28px); }

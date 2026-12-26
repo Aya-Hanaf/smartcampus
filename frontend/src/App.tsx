@@ -6,6 +6,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyBookings from "./pages/MyBookings";
+import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
 import RoomDetails from "./pages/RoomDetails";
@@ -34,6 +35,7 @@ export default function App() {
                     <Route path="/bookings" element={<MyBookings />} />
                     <Route path="/bookings/:bookingId/edit" element={<EditBooking />} />
                     <Route path="/my-bookings" element={<EmailLink />} />
+                    <Route path="/profile" element={<Profile />} />
                 </Route>
             </Route>
 
