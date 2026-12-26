@@ -135,12 +135,17 @@ export interface SecurityEvent {
     userId: number | null;
     userFullName: string | null;
     userEmail: string | null;
-    /** Vrai si le compte est verrouillé en ce moment. */
-    userLocked: boolean;
 }
 
-export async function getSecurityEvents(): Promise<SecurityEvent[]> {
-    const { data } = await api.get<SecurityEvent[]>("/admin/audit-events");
+export interface SecurityEventPage {
+    events: SecurityEvent[];
+    hasNext: boolean;
+}
+
+export async function getSecurityEvents(page: number, type: string): Promise<SecurityEventPage> {
+    const { data } = await api.get<SecurityEventPage>("/admin/audit-events", {
+        params: { page, size: 25, type: type || undefined },
+    });
     return data;
 }
 
