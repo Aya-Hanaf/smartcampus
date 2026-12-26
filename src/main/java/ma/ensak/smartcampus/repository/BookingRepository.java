@@ -22,6 +22,26 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /** Statuts qui bloquent une salle : une demande en attente bloque aussi le créneau. */
     List<BookingStatus> ACTIVE_STATUSES = List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
+    String FUTURE_ROOM_BOOKINGS = """
+            select b from Booking b
+            where b.room.id = :roomId and b.startTime > :now and b.status in :statuses
+            order by b.id
+            """;
+
+    @Query(FUTURE_ROOM_BOOKINGS)
+    List<Booking> findFutureRoomBookings(
+            @Param("roomId") Long roomId, @Param("now") LocalDateTime now,
+            @Param("statuses") Collection<BookingStatus> statuses);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(FUTURE_ROOM_BOOKINGS)
+    List<Booking> lockFutureRoomBookings(
+            @Param("roomId") Long roomId, @Param("now") LocalDateTime now,
+            @Param("statuses") Collection<BookingStatus> statuses);
+
+    @Query("select b.room.id from Booking b where b.id = :id")
+    Optional<Long> findRoomIdByBookingId(@Param("id") Long id);
+
     @EntityGraph(attributePaths = {"room", "room.building", "user"})
     Slice<Booking> findByStatusAndStartTimeAfterOrderByStartTimeAscIdAsc(
             BookingStatus status, LocalDateTime now, Pageable pageable);

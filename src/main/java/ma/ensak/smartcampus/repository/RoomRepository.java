@@ -12,6 +12,9 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     List<Room> findByCapacity(int capacity);
     List<Room> findByType(RoomType type);
     List<Room> findByBuildingId(Long buildingId);
+    List<Room> findByActiveTrue();
+    List<Room> findByTypeAndActiveTrue(RoomType type);
+    List<Room> findAllByOrderByNameAscIdAsc();
 
     /** Recherche par nom (pour le filtre de nom, si besoin). */
     List<Room> findByNameContainingIgnoreCase(String keyword);

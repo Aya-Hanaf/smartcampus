@@ -104,4 +104,9 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ErrorResponse> build(HttpStatus status, String message) {
         return ResponseEntity.status(status).body(new ErrorResponse(status.value(), message));
     }
+
+    @ExceptionHandler(RoomManagementConflictException.class)
+    public ResponseEntity<ErrorResponse> handleRoomManagementConflict(RoomManagementConflictException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
 }

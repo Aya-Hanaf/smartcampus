@@ -2,11 +2,6 @@ import api from "./axios";
 import type { Role } from "./auth";
 import type { Room, RoomType } from "./rooms";
 
-/*
- * Seul PATCH /admin/users/{id}/role existe déjà sur le backend. Les autres routes sont celles que
- * les pages d'administration attendent ; tant qu'elles manquent, les pages l'indiquent clairement.
- */
-
 export interface AdminUser {
     id: number;
     email: string;
@@ -60,8 +55,29 @@ export async function updateRoom(id: number, room: RoomInput): Promise<Room> {
     return data;
 }
 
-export async function deleteRoom(id: number): Promise<void> {
-    await api.delete(`/admin/rooms/${id}`);
+export type AdminRoom = Room & { active: boolean };
+export type AffectedBooking = { id: number; start: string; end: string };
+type RoomOption = { id: number; name: string };
+export type RoomFormOptions = { buildings: RoomOption[]; equipment: RoomOption[] };
+
+export async function getAdminRooms(): Promise<AdminRoom[]> {
+    const { data } = await api.get<{ room: Room; active: boolean }[]>("/admin/rooms");
+    return data.map(({ room, active }) => ({ ...room, active }));
+}
+
+export async function getRoomFormOptions(): Promise<RoomFormOptions> {
+    const { data } = await api.get<RoomFormOptions>("/admin/rooms/options");
+    return data;
+}
+
+export async function previewRoomDeactivation(id: number): Promise<AffectedBooking[]> {
+    const { data } = await api.get<AffectedBooking[]>(`/admin/rooms/${id}/deactivation-preview`);
+    return data;
+}
+
+export async function deactivateRoom(id: number, expected: AffectedBooking[]): Promise<AffectedBooking[]> {
+    const { data } = await api.post<AffectedBooking[]>(`/admin/rooms/${id}/deactivate`, expected);
+    return data;
 }
 
 export async function getAmphitheaterRequests(): Promise<AmphitheaterRequest[]> {

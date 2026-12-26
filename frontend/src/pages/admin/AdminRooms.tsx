@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { deleteRoom } from "../../api/admin";
+import { deactivateRoom, getAdminRooms, previewRoomDeactivation, type AdminRoom, type AffectedBooking } from "../../api/admin";
 import { apiErrorMessage } from "../../api/errors";
-import { getRooms, ROOM_TYPE_LABELS, type Room } from "../../api/rooms";
+import { ROOM_TYPE_LABELS } from "../../api/rooms";
 import ApiState from "../../components/ApiState";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useApiData } from "../../components/useApiData";
@@ -10,19 +10,37 @@ import RoomTile from "./RoomTile";
 
 export default function AdminRooms() {
     const location = useLocation();
-    const { result, reload } = useApiData(getRooms);
-    const [target, setTarget] = useState<Room | null>(null);
+    const { result, reload } = useApiData(getAdminRooms);
+    const [target, setTarget] = useState<AdminRoom | null>(null);
+    const [preview, setPreview] = useState<AffectedBooking[]>([]);
+    const [cancelled, setCancelled] = useState<AffectedBooking[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [info, setInfo] = useState<string | null>((location.state as { message?: string } | null)?.message ?? null);
 
-    async function confirmDelete() {
+    async function openDeactivation(room: AdminRoom) {
+        setBusy(true);
+        setError(null);
+        setInfo(null);
+        setCancelled([]);
+        try {
+            setPreview(await previewRoomDeactivation(room.id));
+            setTarget(room);
+        } catch (err) {
+            setError(apiErrorMessage(err));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function confirmDeactivation() {
         if (!target) return;
         setBusy(true);
         setError(null);
         try {
-            await deleteRoom(target.id);
-            setInfo(`${target.name} est supprimée.`);
+            const affected = await deactivateRoom(target.id, preview);
+            setCancelled(affected);
+            setInfo(`${target.name} est désactivée. Réservations annulées : ${affected.length}.`);
             setTarget(null);
             await reload();
         } catch (err) {
@@ -39,6 +57,8 @@ export default function AdminRooms() {
         <>
             <h1 className="title title-center">Les salles</h1>
             {info && <p className="alert alert-success" role="status">{info}</p>}
+            {cancelled.length > 0 && <BookingList bookings={cancelled} />}
+            {!target && error && <p className="alert alert-error" role="alert">{error}</p>}
             <ApiState result={result} />
             {buildings.map((building) => (
                 <section className="admin-group" key={building} aria-label={building}>
@@ -48,8 +68,11 @@ export default function AdminRooms() {
                             <RoomTile key={room.id} name={room.name} detail={ROOM_TYPE_LABELS[room.type]} capacity={room.capacity}>
                                 <div className="row">
                                     <Link to={`/admin/rooms/${room.id}`} className="btn btn-line" aria-label={`Modifier ${room.name}`}>Modifier</Link>
-                                    <button type="button" className="btn btn-danger" aria-label={`Supprimer ${room.name}`}
-                                            onClick={() => { setError(null); setInfo(null); setTarget(room); }}>Supprimer</button>
+                                    {room.active ? (
+                                        <button type="button" className="btn btn-danger" disabled={busy}
+                                                aria-label={`Désactiver ${room.name}`}
+                                                onClick={() => void openDeactivation(room)}>Désactiver</button>
+                                    ) : <span>Désactivée</span>}
                                 </div>
                             </RoomTile>
                         ))}
@@ -60,11 +83,26 @@ export default function AdminRooms() {
                 <div className="cards"><Link to="/admin/rooms/new" className="add-tile">Ajouter une salle</Link></div>
             )}
             {target && (
-                <ConfirmDialog title={`Supprimer ${target.name} ?`} confirmLabel="Oui, supprimer" cancelLabel="Garder"
-                               busy={busy} error={error} onConfirm={confirmDelete} onClose={() => setTarget(null)}>
+                <ConfirmDialog title={`Désactiver ${target.name} ?`} confirmLabel="Oui, désactiver" cancelLabel="Fermer"
+                               busy={busy} error={error} onConfirm={confirmDeactivation}
+                               onClose={() => { setTarget(null); setError(null); }}>
                     <p>La salle ne pourra plus être réservée.</p>
+                    {preview.length === 0
+                        ? <p>Aucune réservation future à annuler.</p>
+                        : <><p>Ces réservations seront annulées et leurs auteurs seront notifiés :</p>
+                            <BookingList bookings={preview} /></>}
                 </ConfirmDialog>
             )}
         </>
+    );
+}
+
+function BookingList({ bookings }: { bookings: AffectedBooking[] }) {
+    return (
+        <ul>
+            {bookings.map(({ id, start, end }) => (
+                <li key={id}>Réservation #{id} — {start.replace("T", " ")} → {end.replace("T", " ")}</li>
+            ))}
+        </ul>
     );
 }

@@ -35,7 +35,7 @@ public class AlternativeRoomFinder {
                 bookingRepository.findBookedRoomIds(start, end, BookingRepository.ACTIVE_STATUSES));
         Long originalBuildingId = original.getBuilding().getId();
 
-        return roomRepository.findByType(original.getType()).stream()
+        return roomRepository.findByTypeAndActiveTrue(original.getType()).stream()
                 .filter(room -> !room.getId().equals(original.getId()))
                 .filter(room -> room.getCapacity() >= original.getCapacity())
                 .filter(room -> !busyRoomIds.contains(room.getId()))
