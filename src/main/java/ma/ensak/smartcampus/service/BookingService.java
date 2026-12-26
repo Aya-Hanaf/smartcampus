@@ -126,18 +126,16 @@ public class BookingService {
     @Transactional
     public void cancel(String email, Long bookingId) {
         User user = currentUser(email);
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
-
-        // Règle de sécurité : on ne touche qu'à ses propres réservations
-        if (!booking.getUser().getId().equals(user.getId())) {
-            throw new BookingForbiddenException("Vous ne pouvez annuler que vos propres réservations.");
-        }
+        Booking booking = lockOwnBooking(user, bookingId,
+                "Vous ne pouvez annuler que vos propres réservations.");
         if (booking.getStatus() == BookingStatus.CANCELLED) {
             throw new InvalidBookingException("Cette réservation est déjà annulée.");
         }
         if (booking.getStatus() == BookingStatus.RELEASED) {
             throw new InvalidBookingException("Cette réservation a déjà été libérée.");
+        }
+        if (booking.getStatus() == BookingStatus.REFUSED) {
+            throw new InvalidBookingException("Cette réservation a déjà été refusée.");
         }
         if (!booking.getStartTime().isAfter(LocalDateTime.now(clock))) {
             throw new InvalidBookingException("Une réservation déjà commencée ne peut plus être annulée.");
@@ -154,7 +152,8 @@ public class BookingService {
     @Transactional
     public BookingResponse reschedule(String email, Long bookingId, RescheduleRequest request) {
         User user = currentUser(email);
-        Booking booking = ownBooking(user, bookingId, "Vous ne pouvez modifier que vos propres réservations.");
+        Booking booking = lockOwnBooking(user, bookingId,
+                "Vous ne pouvez modifier que vos propres réservations.");
         if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.PENDING) {
             throw new InvalidBookingException("Seule une réservation en cours de validité peut être modifiée.");
         }
@@ -224,13 +223,15 @@ public class BookingService {
     @Transactional
     public int cancelSeries(String email, String seriesId) {
         User user = currentUser(email);
-        List<Booking> series = bookingRepository.findBySeriesIdAndUserId(seriesId, user.getId());
+        List<Long> series = bookingRepository.findSeriesBookingIds(seriesId, user.getId());
         if (series.isEmpty()) {
             throw new ResourceNotFoundException("Série introuvable.");
         }
         LocalDateTime now = LocalDateTime.now(clock);
         int cancelled = 0;
-        for (Booking booking : series) {
+        for (Long id : series) {
+            Booking booking = bookingRepository.findByIdForUpdate(id)
+                    .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
             boolean active = booking.getStatus() == BookingStatus.CONFIRMED || booking.getStatus() == BookingStatus.PENDING;
             if (active && booking.getStartTime().isAfter(now)) {
                 booking.setStatus(BookingStatus.CANCELLED);
@@ -299,6 +300,15 @@ public class BookingService {
 
     private Booking ownBooking(User user, Long bookingId, String forbiddenMessage) {
         Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
+        if (!booking.getUser().getId().equals(user.getId())) {
+            throw new BookingForbiddenException(forbiddenMessage);
+        }
+        return booking;
+    }
+
+    private Booking lockOwnBooking(User user, Long bookingId, String forbiddenMessage) {
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Réservation introuvable."));
         if (!booking.getUser().getId().equals(user.getId())) {
             throw new BookingForbiddenException(forbiddenMessage);

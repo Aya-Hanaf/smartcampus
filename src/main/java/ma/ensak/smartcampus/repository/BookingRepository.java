@@ -4,6 +4,9 @@ import jakarta.persistence.LockModeType;
 import ma.ensak.smartcampus.model.Booking;
 import ma.ensak.smartcampus.model.BookingStatus;
 import ma.ensak.smartcampus.model.Room;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +21,21 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     /** Statuts qui bloquent une salle : une demande en attente bloque aussi le créneau. */
     List<BookingStatus> ACTIVE_STATUSES = List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+
+    @EntityGraph(attributePaths = {"room", "room.building", "user"})
+    Slice<Booking> findByStatusAndStartTimeAfterOrderByStartTimeAscIdAsc(
+            BookingStatus status, LocalDateTime now, Pageable pageable);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select b from Booking b where b.id = :id")
+    Optional<Booking> findByIdForUpdate(@Param("id") Long id);
+
+    @Query("""
+            select b.id from Booking b
+            where b.seriesId = :seriesId and b.user.id = :userId
+            order by b.id
+            """)
+    List<Long> findSeriesBookingIds(@Param("seriesId") String seriesId, @Param("userId") Long userId);
 
     /**
      * SC-37 : deux créneaux [début, fin[ se chevauchent si chacun commence avant la fin de l'autre.
