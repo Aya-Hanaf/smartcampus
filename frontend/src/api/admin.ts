@@ -30,11 +30,25 @@ export interface AmphitheaterRequestPage {
     hasNext: boolean;
 }
 
+export type OccupationPeriod = { from: string; to: string };
+export type OccupationRate = { bookedMinutes: number; nominalMinutes: number; percent: number | null };
+export type RoomOccupation = {
+    roomId: number;
+    roomName: string;
+    buildingName: string;
+    active: boolean;
+    rate: OccupationRate;
+    requests: number;
+    noShows: number;
+};
+
 export interface Occupation {
-    roomCount: number;
-    activeBookings: number;
-    pendingRequests: number;
-    utilization: { roomId: number; roomName: string; buildingName: string; bookings: number }[];
+    from: string;
+    to: string;
+    rooms: RoomOccupation[];
+    buildings: { buildingId: number; buildingName: string; rate: OccupationRate }[];
+    topRooms: RoomOccupation[];
+    noShows: number;
 }
 
 export async function getUsers(): Promise<AdminUser[]> {
@@ -102,8 +116,13 @@ export async function decideAmphitheaterRequest(
     });
 }
 
-export async function getOccupation(): Promise<Occupation> {
-    const { data } = await api.get<Occupation>("/admin/occupation");
+export async function getOccupation(period: OccupationPeriod): Promise<Occupation> {
+    const { data } = await api.get<Occupation>("/admin/occupation", { params: period });
+    return data;
+}
+
+export async function getOccupationCsv(period: OccupationPeriod): Promise<Blob> {
+    const { data } = await api.get<Blob>("/admin/occupation/export", { params: period, responseType: "blob" });
     return data;
 }
 

@@ -19,6 +19,23 @@ import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
+    @Query("""
+            select b.room.id as roomId, b.startTime as startTime,
+                   b.endTime as endTime, b.status as status
+            from Booking b
+            where b.startTime < :end and b.endTime > :start
+              and b.status <> ma.ensak.smartcampus.model.BookingStatus.CANCELLED
+            """)
+    List<OccupationBooking> findOccupationBookings(
+            @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    interface OccupationBooking {
+        Long getRoomId();
+        LocalDateTime getStartTime();
+        LocalDateTime getEndTime();
+        BookingStatus getStatus();
+    }
+
     /** Statuts qui bloquent une salle : une demande en attente bloque aussi le créneau. */
     List<BookingStatus> ACTIVE_STATUSES = List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
 
