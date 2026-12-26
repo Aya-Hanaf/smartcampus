@@ -48,18 +48,18 @@ export default function RoomWeeklySchedule({ roomId }: { roomId: number }) {
     }
 
     return (
-        <section className="room-schedule" aria-labelledby="room-schedule-title">
-            <h2 id="room-schedule-title">Planning hebdomadaire</h2>
-            <p>De 8 h à 19 h (heure locale du campus)</p>
+        <section className="card room-schedule" aria-labelledby="room-schedule-title">
+            <h2 id="room-schedule-title" className="heading">Planning hebdomadaire</h2>
+            <p className="muted">De 8 h à 19 h (heure locale du campus)</p>
             <div className="room-schedule-navigation">
-                <button type="button" onClick={() => changeWeek(-7)} disabled={!weekStart}>Semaine précédente</button>
+                <button type="button" className="btn btn-line" onClick={() => changeWeek(-7)} disabled={!weekStart}>Semaine précédente</button>
                 <p role="status">
                     {weekStart && weekFormatter.formatRange(new Date(weekStart), new Date(shiftDate(weekStart, 6)))}
                     {state.status === "loading" && <span>Chargement du planning…</span>}
                 </p>
-                <button type="button" onClick={() => changeWeek(7)} disabled={!weekStart}>Semaine suivante</button>
+                <button type="button" className="btn btn-line" onClick={() => changeWeek(7)} disabled={!weekStart}>Semaine suivante</button>
             </div>
-            {state.status === "error" && <p role="alert">{state.message}</p>}
+            {state.status === "error" && <p className="alert alert-error" role="alert">{state.message}</p>}
             {state.status === "success" && (
                 <div className="room-schedule-scroll" role="region" aria-label="Créneaux de la semaine" tabIndex={0}>
                     <div className="room-schedule-days">

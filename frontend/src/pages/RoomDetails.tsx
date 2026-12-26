@@ -1,22 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { apiErrorMessage } from "../api/errors";
-import { getRoom, type DetailedRoom, type RoomType } from "../api/rooms";
+import { floorText, getRoom, ROOM_TYPE_LABELS, type Room } from "../api/rooms";
+import BookingPanel from "../components/BookingPanel";
 import RoomWeeklySchedule from "../components/RoomWeeklySchedule";
+import { HOURS, useAvailability } from "../components/useAvailability";
+import { dateValue, nextOpenDay } from "../utils/dates";
 import "./Rooms.css";
-
-const roomTypeLabels: Record<RoomType, string> = {
-    TD: "Salle de TD",
-    WORK: "Salle de travail",
-    LABORATORY: "Laboratoire",
-    AMPHITHEATER: "Amphithéâtre",
-};
 
 type DetailsState =
     | { status: "loading" }
-    | { status: "success"; room: DetailedRoom }
+    | { status: "success"; room: Room }
     | { status: "error"; message: string };
 
+/** SC-35 : fiche d'une salle, avec la réservation. */
 export default function RoomDetails() {
     const { roomId } = useParams<"roomId">();
     return roomId ? <RoomDetailsContent key={roomId} roomId={roomId} /> : null;
@@ -43,34 +40,53 @@ function RoomDetailsContent({ roomId }: { roomId: string }) {
     }, [roomId]);
 
     return (
-        <section className="rooms-page" aria-labelledby="room-details-title">
-            <div className="room-details">
-                <Link to="/rooms">Retour aux salles</Link>
-                <h1 id="room-details-title">{details.status === "success" ? details.room.name : "Fiche de la salle"}</h1>
-                {details.status === "loading" && <p role="status">Chargement de la fiche…</p>}
-                {details.status === "error" && <p role="alert">{details.message}</p>}
-                {details.status === "success" && <RoomInformation room={details.room} />}
-            </div>
-            {details.status === "success" && <RoomWeeklySchedule roomId={details.room.id} />}
-        </section>
+        <main className="wrap">
+            <Link to="/rooms" className="back-link">Toutes les salles</Link>
+            {details.status === "loading" && <p role="status" className="muted">Chargement de la fiche…</p>}
+            {details.status === "error" && <p className="alert alert-error" role="alert">{details.message}</p>}
+            {details.status === "success" && <RoomInformation room={details.room} />}
+        </main>
     );
 }
 
-function RoomInformation({ room }: { room: DetailedRoom }) {
+function RoomInformation({ room }: { room: Room }) {
+    const [date, setDate] = useState(() => nextOpenDay());
+    const [today] = useState(() => dateValue(new Date()));
+    const { freeRooms, loading, closed, error, refresh } = useAvailability(date);
+    // le planning est relu après chaque réservation
+    const [scheduleVersion, setScheduleVersion] = useState(0);
+
     return (
         <>
-            <dl>
-                <dt>Bâtiment</dt><dd>{room.buildingName}</dd>
-                <dt>Étage</dt><dd>{room.floor === 0 ? "Rez-de-chaussée" : (room.floor ?? "Non renseigné")}</dd>
-                <dt>Capacité</dt><dd>{room.capacity}</dd>
-                <dt>Type</dt><dd>{roomTypeLabels[room.type]}</dd>
-            </dl>
-            <h2>Équipements</h2>
-            {room.equipment.length === 0 ? <p>Aucun équipement.</p> : (
-                <ul>
-                    {room.equipment.map((equipment) => <li key={equipment.id}>{equipment.name}</li>)}
-                </ul>
-            )}
+            <div className="split">
+                <div>
+                    <h1 className="title">{room.name}</h1>
+                    <dl className="facts">
+                        <div><dt>Bâtiment</dt><dd>{room.buildingName}</dd></div>
+                        <div><dt>Étage</dt><dd>{floorText(room.floor)}</dd></div>
+                        <div><dt>Capacité</dt><dd>{room.capacity} places</dd></div>
+                        <div><dt>Type</dt><dd>{ROOM_TYPE_LABELS[room.type]}</dd></div>
+                        <div><dt>Équipement</dt><dd>{room.equipment.map((item) => item.name).join(", ") || "Aucun"}</dd></div>
+                    </dl>
+                </div>
+                <section className="card stack" aria-label="Réserver cette salle">
+                    <h2 className="heading">Réserver</h2>
+                    <label className="field">Date
+                        <input className="input" type="date" min={today} value={date} onChange={(event) => setDate(event.target.value)} />
+                    </label>
+                    {error && <p className="alert alert-error" role="alert">{error}</p>}
+                    {closed && <p className="alert alert-info">Choisissez un jour du lundi au samedi.</p>}
+                    {loading && <p className="muted" role="status">Recherche des créneaux libres…</p>}
+                    {!closed && freeRooms && (
+                        <>
+                            <p className="muted">Choisissez une heure, puis une autre pour prolonger.</p>
+                            <BookingPanel key={date} room={room} date={date} hours={HOURS} freeRooms={freeRooms}
+                                          onChanged={() => { refresh(); setScheduleVersion((version) => version + 1); }} />
+                        </>
+                    )}
+                </section>
+            </div>
+            <RoomWeeklySchedule key={scheduleVersion} roomId={room.id} />
         </>
     );
 }
