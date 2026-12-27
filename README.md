@@ -97,10 +97,14 @@ Le fichier `k8s/secret.yaml` ne contient que des valeurs fictives : en environne
 
 ## Pipeline Jenkins
 
-`Checkout → Build → Test → Frontend (npm ci, lint, build, audit) → SonarQube + Quality Gate → OWASP Dependency-Check → Image Docker → Trivy → Deploy`
+`Checkout → Build → Test → Frontend (npm ci, lint, build, audit) → SonarQube + Quality Gate → Image Docker → Trivy → Deploy`
 
 Le pipeline échoue, et rien n'est déployé, si un test échoue, si le frontend ne compile pas, si SonarQube refuse le code
-ou si une vulnérabilité critique est trouvée (dépendances Maven CVSS ≥ 9, dépendances npm, image Docker).
+ou si une vulnérabilité critique est trouvée (dépendances npm, image Docker : système et bibliothèques Java).
+
+OWASP Dependency-Check reste configuré dans le `pom.xml` (`mvn dependency-check:check`) mais n'est pas lancé par
+le pipeline : sa première synchronisation avec la base NVD dépasse les ressources de la VM. Trivy couvre les mêmes
+bibliothèques Java en analysant l'image.
 
 Préparer la VM Jenkins (une seule fois) :
 
@@ -111,5 +115,3 @@ Préparer la VM Jenkins (une seule fois) :
    `docker run -d --name sonarqube --restart unless-stopped -p 9000:9000 sonarqube:lts-community`.
    Dans Jenkins : plugin « SonarQube Scanner », serveur nommé `sonarqube` (URL `http://localhost:9000`, jeton SonarQube en credential).
    Dans SonarQube : webhook vers `http://172.17.0.1:8080/sonarqube-webhook/` (pour le Quality Gate).
-5. Clé d'API NVD (gratuite, https://nvd.nist.gov/developers/request-an-api-key) enregistrée dans Jenkins
-   en credential « Secret text » d'identifiant `nvd-api-key`. Le premier scan OWASP télécharge la base (10 à 20 min).

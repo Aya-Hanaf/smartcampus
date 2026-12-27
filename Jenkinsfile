@@ -6,7 +6,7 @@ pipeline {
     }
 
     options {
-        timeout(time: 60, unit: 'MINUTES')                  // le premier scan OWASP télécharge sa base (long)
+        timeout(time: 60, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '15'))
     }
 
@@ -67,27 +67,14 @@ pipeline {
             }
         }
 
-        // SC-29 : dépendances Maven vulnérables ; échec si une faille a un score CVSS >= 9 (voir pom.xml)
-        stage('Dépendances (OWASP Dependency-Check)') {
-            steps {
-                withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                    sh 'mvn -B org.owasp:dependency-check-maven:check -DnvdApiKey=$NVD_API_KEY'
-                }
-            }
-            post {
-                always {
-                    archiveArtifacts artifacts: 'target/dependency-check-report.html', allowEmptyArchive: true
-                }
-            }
-        }
-
         stage('Image Docker') {
             steps {
                 sh 'docker build -t $IMAGE .'
             }
         }
 
-        // SC-29 : scan de l'image ; échec s'il reste une vulnérabilité CRITICAL corrigeable
+        // SC-29 : scan de l'image (système + bibliothèques Java de app.jar) ;
+        // échec s'il reste une vulnérabilité CRITICAL corrigeable
         stage('Scan image (Trivy)') {
             steps {
                 sh 'trivy image --no-progress --severity HIGH,CRITICAL --format table -o trivy-report.txt $IMAGE'
