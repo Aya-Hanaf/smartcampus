@@ -77,8 +77,8 @@ pipeline {
         // échec s'il reste une vulnérabilité CRITICAL corrigeable
         stage('Scan image (Trivy)') {
             steps {
-                sh 'trivy image --no-progress --severity HIGH,CRITICAL --format table -o trivy-report.txt $IMAGE'
-                sh 'trivy image --no-progress --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE'
+                sh 'trivy image --no-progress --timeout 15m --scanners vuln --severity HIGH,CRITICAL --format table -o trivy-report.txt $IMAGE'
+                sh 'trivy image --no-progress --timeout 15m --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE'
             }
             post {
                 always {

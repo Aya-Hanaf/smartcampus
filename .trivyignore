@@ -1,0 +1,14 @@
+# SC-29 : vulnérabilités acceptées après analyse (acceptation de risque documentée).
+# Trivy lit ce fichier automatiquement et ne bloque plus le pipeline pour ces identifiants.
+# À revoir lors de la migration vers Spring Boot 4 (Spring Framework 7), seule version corrigée publiquement.
+#
+# spring-webmvc 6.2.11 : aucun correctif public en 6.2.x, seulement en 7.0.9 (nouvelle version majeure).
+# SmartCampus est une API REST JSON : elle n'utilise ni les vues XSLT ni les Server-Sent Events / réponses en flux
+# (aucun XsltView, SseEmitter, ResponseBodyEmitter ou StreamingResponseBody dans le code).
+
+# Exécution de code à distance via XsltView : fonction non utilisée
+CVE-2026-47884
+# Corruption de flux Server-Sent Events avec des vues : fonction non utilisée
+CVE-2026-47890
+# Corruption de flux en Spring MVC (réponses en streaming) : fonction non utilisée
+CVE-2026-59313

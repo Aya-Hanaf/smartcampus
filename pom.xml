@@ -23,6 +23,10 @@
         <sonar.projectKey>smartcampus</sonar.projectKey>
         <sonar.projectName>SmartCampus</sonar.projectName>
         <sonar.exclusions>frontend/**,infra/**</sonar.exclusions>
+        <!-- SC-29 : correctifs de sécurité signalés par Trivy (vulnérabilités CRITICAL), dans la même branche
+             que celle de Spring Boot 3.5 : on force la version corrigée au lieu de celle fournie par défaut. -->
+        <tomcat.version>10.1.62</tomcat.version>                  <!-- était 10.1.46 : 8 CVE critiques -->
+        <spring-security.version>6.5.9</spring-security.version>  <!-- était 6.5.5 : CVE-2026-22732 -->
     </properties>
 
     <dependencies>
