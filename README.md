@@ -97,7 +97,7 @@ Le fichier `k8s/secret.yaml` ne contient que des valeurs fictives : en environne
 
 ## Pipeline Jenkins
 
-`Checkout → Build → Test → Frontend (npm ci, lint, build, audit) → SonarQube + Quality Gate → Image Docker → Trivy → Deploy`
+`Checkout → Build → Test → Frontend (npm ci, lint, build, audit) → SonarQube + Quality Gate → Image Docker → Trivy → Déploiement (Terraform) → Vérification (Ansible)`
 
 Le pipeline échoue, et rien n'est déployé, si un test échoue, si le frontend ne compile pas, si SonarQube refuse le code
 ou si une vulnérabilité critique est trouvée (dépendances npm, image Docker : système et bibliothèques Java).
@@ -115,3 +115,14 @@ Préparer la VM Jenkins (une seule fois) :
    `docker run -d --name sonarqube --restart unless-stopped -p 9000:9000 sonarqube:lts-community`.
    Dans Jenkins : plugin « SonarQube Scanner », serveur nommé `sonarqube` (URL `http://localhost:9000`, jeton SonarQube en credential).
    Dans SonarQube : webhook vers `http://172.17.0.1:8080/sonarqube-webhook/` (pour le Quality Gate).
+
+## Infrastructure as Code (Terraform + Ansible) dans le pipeline
+
+- `infra/smartcampus/` (Terraform) : crée le réseau `smartcampus-tf`, PostgreSQL avec un volume persistant et l'API
+  avec l'image construite par le build (`smartcampus:<numéro du build>`), publiée sur `http://localhost:8092`.
+  Les secrets (`sc-db-password`, `sc-jwt-secret`) sont des credentials Jenkins, transmis en `TF_VAR_...`.
+- `infra/ansible/smoke-test.yml` : après le déploiement, vérifie les conteneurs, `/api/health` (UP), les métriques
+  Prometheus et qu'une route protégée refuse un appel sans jeton (401).
+- `infra/ansible/setup-vm.yml` : prépare une VM neuve pour le pipeline (Node.js, Trivy, Terraform, Docker pour Jenkins,
+  SonarQube) : `ansible-playbook -i infra/ansible/inventory.ini infra/ansible/setup-vm.yml --ask-become-pass`.
+- `infra/terraform/` : exercice du TP6 (module `web`, deux conteneurs nginx), conservé tel quel.
