@@ -1,0 +1,71 @@
+# Prépare une VM Ubuntu neuve pour le pipeline (ce que nous avions fait à la main) :
+# Node.js 22, Trivy, Terraform, accès Docker pour Jenkins, SonarQube.
+# Prérequis : Docker et Jenkins déjà installés.
+# ansible-playbook -i infra/ansible/inventory.ini infra/ansible/setup-vm.yml --ask-become-pass
+- name: Préparer la VM Jenkins de SmartCampus
+  hosts: jenkins
+  become: true
+
+  tasks:
+    - name: Paquets de base
+      ansible.builtin.apt:
+        name: [curl, gnupg, ca-certificates, unzip, python3-docker]
+        state: present
+        update_cache: true
+
+    - name: Dépôt Node.js 22
+      ansible.builtin.shell: curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+      args:
+        creates: /etc/apt/sources.list.d/nodesource.list
+
+    - name: Clé du dépôt Trivy
+      ansible.builtin.shell: curl -fsSL https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor -o /usr/share/keyrings/trivy.gpg
+      args:
+        creates: /usr/share/keyrings/trivy.gpg
+
+    - name: Dépôt Trivy
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/trivy.list
+        content: "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main\n"
+
+    - name: Clé du dépôt HashiCorp (Terraform)
+      ansible.builtin.shell: curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp.gpg
+      args:
+        creates: /usr/share/keyrings/hashicorp.gpg
+
+    - name: Dépôt HashiCorp
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/hashicorp.list
+        content: "deb [signed-by=/usr/share/keyrings/hashicorp.gpg] https://apt.releases.hashicorp.com {{ ansible_distribution_release }} main\n"
+
+    - name: Node.js, Trivy et Terraform
+      ansible.builtin.apt:
+        name: [nodejs, trivy, terraform]
+        state: present
+        update_cache: true
+
+    - name: Jenkins peut utiliser Docker
+      ansible.builtin.user:
+        name: jenkins
+        groups: docker
+        append: true
+      notify: Redémarrer Jenkins
+
+    - name: Réglage mémoire nécessaire à SonarQube (permanent)
+      ansible.posix.sysctl:
+        name: vm.max_map_count
+        value: "262144"
+        sysctl_file: /etc/sysctl.d/99-sonarqube.conf
+
+    - name: SonarQube
+      community.docker.docker_container:
+        name: sonarqube
+        image: sonarqube:lts-community
+        restart_policy: unless-stopped
+        ports: ["9000:9000"]
+
+  handlers:
+    - name: Redémarrer Jenkins
+      ansible.builtin.service:
+        name: jenkins
+        state: restarted

@@ -87,22 +87,27 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        // Infrastructure as Code : Terraform crée le réseau, la base PostgreSQL et l'API (image de ce build)
+        stage('Déploiement (Terraform)') {
             steps {
-                sh '''
-                    pkill -f smartcampus-0.0.1-SNAPSHOT.jar || true
-                    sleep 2
-                    JENKINS_NODE_COOKIE=dontKillMe BUILD_ID=dontKillMe \
-                      nohup java -jar "$WORKSPACE/target/smartcampus-0.0.1-SNAPSHOT.jar" \
-                      > /var/lib/jenkins/smartcampus.log 2>&1 &
-                    for i in $(seq 1 30); do
-                      if curl -s http://localhost:8090/api/health | grep -q UP; then
-                        echo "SmartCampus est UP sur le port 8090"; exit 0
-                      fi
-                      sleep 2
-                    done
-                    echo "ECHEC"; tail -50 /var/lib/jenkins/smartcampus.log; exit 1
-                '''
+                withCredentials([
+                    string(credentialsId: 'sc-db-password', variable: 'TF_VAR_db_password'),
+                    string(credentialsId: 'sc-jwt-secret',  variable: 'TF_VAR_jwt_secret')
+                ]) {
+                    dir('infra/smartcampus') {
+                        sh 'terraform init -input=false'
+                        sh 'terraform validate'
+                        sh 'terraform plan -input=false -out=tfplan -var "image=$IMAGE"'
+                        sh 'terraform apply -input=false -auto-approve tfplan'
+                    }
+                }
+            }
+        }
+
+        // Ansible vérifie que l'application déployée fonctionne (conteneurs, santé, métriques, sécurité)
+        stage('Vérification (Ansible)') {
+            steps {
+                sh 'ansible-playbook -i infra/ansible/inventory.ini infra/ansible/smoke-test.yml -e api_url=http://localhost:8092'
             }
         }
     }

@@ -1,0 +1,42 @@
+# Lancé par le pipeline après le déploiement Terraform : vérifie que SmartCampus fonctionne vraiment.
+# ansible-playbook -i infra/ansible/inventory.ini infra/ansible/smoke-test.yml -e api_url=http://localhost:8092
+- name: Vérifier le déploiement de SmartCampus
+  hosts: jenkins
+  gather_facts: false
+  vars:
+    api_url: http://localhost:8092
+
+  tasks:
+    - name: Les conteneurs de l'API et de la base tournent
+      ansible.builtin.command: docker inspect -f "{{ '{{' }}.State.Running{{ '}}' }}" {{ item }}
+      loop:
+        - smartcampus-tf-db
+        - smartcampus-tf-api
+      register: containers
+      changed_when: false
+      failed_when: containers.stdout != "true"
+
+    - name: L'API répond UP sur /api/health (jusqu'à 3 minutes de démarrage)
+      ansible.builtin.uri:
+        url: "{{ api_url }}/api/health"
+        return_content: true
+      register: health
+      until: health.status == 200 and health.json.status == "UP"
+      retries: 36
+      delay: 5
+
+    - name: Les métriques Prometheus sont exposées
+      ansible.builtin.uri:
+        url: "{{ api_url }}/actuator/prometheus"
+        return_content: true
+      register: metrics
+      failed_when: "'jvm_memory_used_bytes' not in metrics.content"
+
+    - name: Une route protégée refuse un appel sans jeton (401)
+      ansible.builtin.uri:
+        url: "{{ api_url }}/api/bookings/me"
+        status_code: 401
+
+    - name: Résumé
+      ansible.builtin.debug:
+        msg: "SmartCampus {{ health.json.version }} est déployé et vérifié sur {{ api_url }}"
